@@ -1,0 +1,21 @@
+# Ambiente virtual
+.venv/
+
+# Cache do Python e do pytest
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Gerados pelos testes
+/reports/
+/screenshots/
+/logs/
+test-results/
+
+# Configuracao local e segredos
+.env
+*.local
+
+# IDE / sistema
+.idea/
+Thumbs.db
