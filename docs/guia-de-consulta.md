@@ -1,0 +1,587 @@
+# Guia de consulta
+
+Referência rápida do projeto, escrita para quem está começando do zero.
+Aqui ficam os **comandos completos** (sempre inteiros, prontos para copiar), o que cada pedaço significa,
+os erros que já apareceram e **o que ler** para aprofundar cada assunto.
+
+O guia cresce a cada etapa do projeto.
+
+**Sumário**
+
+0. [Checklist: preparar o projeto antes de rodar](#0-checklist-preparar-o-projeto-antes-de-rodar)
+1. [Como ler um comando](#1-como-ler-um-comando)
+2. [Ambiente virtual (venv)](#2-ambiente-virtual-venv)
+3. [Instalar e conferir as bibliotecas (pip)](#3-instalar-e-conferir-as-bibliotecas-pip)
+4. [Rodar os testes (pytest)](#4-rodar-os-testes-pytest)
+5. [Codegen: gravar ações e descobrir locators](#5-codegen-gravar-ações-e-descobrir-locators)
+6. [Inspector: rodar o teste passo a passo](#6-inspector-rodar-o-teste-passo-a-passo)
+7. [Git: os comandos do dia a dia](#7-git-os-comandos-do-dia-a-dia)
+8. [Erros que já apareceram e o que significam](#8-erros-que-já-apareceram-e-o-que-significam)
+9. [Glossário](#9-glossário)
+10. [Onde aprender: documentação por assunto](#10-onde-aprender-documentação-por-assunto)
+11. [Formatação do código Python (Ruff)](#11-formatação-do-código-python-ruff)
+
+---
+
+## 0. Checklist: preparar o projeto antes de rodar
+
+Use esta lista num PC novo, depois de clonar o repositório, ou quando algo "parou de funcionar" sem motivo aparente.
+Cada item aponta para a seção que explica os detalhes.
+
+| # | O que conferir | Comando ou caminho |
+|---|---|---|
+| 1 | Python 3.14 instalado | `py -0` (seção 2) |
+| 2 | venv criada e **ativa** (`(.venv)` no começo da linha) | `py -3.14 -m venv .venv` e `.\.venv\Scripts\Activate.ps1` (seção 2) |
+| 3 | Bibliotecas instaladas e compatíveis | `python -m pip install -r requirements.txt` e `python -m pip check` (seção 3) |
+| 4 | Navegador do Playwright baixado | `python -m playwright install chromium` (seção 3) |
+| 5 | Extensões do VS Code instaladas | aba de extensões (`Ctrl+Shift+X`) → digite `@recommended` na busca → instalar as que aparecerem sem o botão "Desinstalar" |
+| 6 | VS Code usando o Python da venv | `Ctrl+Shift+P` → *Python: Select Interpreter* → escolher o `.venv` |
+| 7 | Tudo funcionando | `python -m pytest -m smoke -v` → esperado: `1 passed` (seção 4) |
+
+### As extensões recomendadas (`.vscode/extensions.json`)
+
+O arquivo `.vscode/extensions.json` lista as extensões que o projeto precisa. Ele **não instala nada sozinho**:
+ao abrir a pasta, se faltar alguma, o VS Code mostra um aviso oferecendo a instalação.
+Se o aviso não aparecer (ou for fechado sem querer), a busca `@recommended` na aba de extensões mostra a lista.
+
+| Extensão | Para quê |
+|---|---|
+| **Python** (Microsoft) | entender o código Python: documentação ao passar o mouse, Ctrl+clique, autocompletar, escolher a venv |
+| **Ruff** (Astral Software) | formatar o código Python ao salvar (seção 11) |
+| **Cucumber (Gherkin) Full Support** (Alexander Krechik) | cores, formatação e autocompletar nos arquivos `.feature` |
+
+Os arquivos `requirements.txt`, `.vscode/extensions.json` e `.vscode/settings.json` vão para o Git para que
+qualquer pessoa que clonar o projeto chegue ao mesmo ambiente: o primeiro diz quais **bibliotecas** instalar,
+o segundo quais **extensões**, o terceiro como o **editor** deve se comportar.
+
+---
+
+## 1. Como ler um comando
+
+Todos os comandos deste guia são digitados no **PowerShell**, dentro da pasta do projeto.
+
+Quando a venv está ativa, a linha do terminal fica assim:
+
+```
+(.venv) PS D:\dev\playwright-pytest-bdd-2026>
+```
+
+- `(.venv)`: a venv do projeto está ativa (ver seção 2).
+- `PS`: você está no PowerShell.
+- `D:\dev\playwright-pytest-bdd-2026`: a pasta onde você está. Os comandos deste guia esperam que você esteja **na raiz do projeto**.
+
+### As partes de um comando
+
+Exemplo: `python -m pytest -m smoke -v`
+
+| Pedaço | Tipo | O que faz |
+|---|---|---|
+| `python` | **programa** | o Python (o da venv, se ela estiver ativa) |
+| `-m pytest` | **opção do Python** | "rode o módulo `pytest`" |
+| `-m smoke` | **opção do pytest** | "só os testes com a tag `smoke`" |
+| `-v` | **opção do pytest** | mostrar uma linha por teste |
+
+**Regra de ouro:** cada opção pertence ao programa que vem **antes** dela.
+Tudo o que vem **antes** de `pytest` é do Python; tudo o que vem **depois** é do pytest.
+Por isso o mesmo `-m` aparece duas vezes com significados diferentes.
+
+### Opção curta e opção longa
+
+- **Curta:** um traço e uma letra: `-v`, `-m`, `-k`, `-x`.
+- **Longa:** dois traços e uma palavra: `--headed`, `--help`, `--collect-only`.
+- Algumas opções recebem um **valor** logo depois: `-m smoke`, `--slowmo 500`.
+- Quando o valor tem espaço, vai **entre aspas**: `-m "login and not falha_esperada"`.
+
+### Como descobrir as opções de qualquer comando
+
+Todo programa tem uma ajuda embutida, com a opção `--help` (o texto é sempre em inglês):
+
+```powershell
+python --help
+python -m pip --help
+python -m pip install --help
+python -m pytest --help
+python -m playwright --help
+python -m playwright codegen --help
+git --help
+git commit --help
+```
+
+Dica: a ajuda do pytest é longa. Para procurar uma palavra dentro dela:
+
+```powershell
+python -m pytest --help | Select-String "headed"
+```
+
+---
+
+## 2. Ambiente virtual (venv)
+
+**O que é:** uma cópia leve do Python só deste projeto, na pasta `.venv`.
+Tudo o que for instalado com a venv ativa fica **só neste projeto**, sem misturar com outros.
+A pasta `.venv` **não vai para o Git** (está no `.gitignore`): ela é descartável e pode ser recriada a qualquer momento.
+
+### Conferir o Python instalado no Windows
+
+```powershell
+py --version
+py -0
+```
+
+- `py` é o **launcher do Python** no Windows (um "atalho" que sabe onde estão as versões instaladas).
+- `py --version` mostra a versão padrão.
+- `py -0` lista **todas** as versões instaladas.
+
+### Criar a venv (uma vez por projeto)
+
+```powershell
+py -3.14 -m venv .venv
+```
+
+- `py -3.14`: use o Python 3.14.
+- `-m venv`: rode o módulo `venv`, que cria ambientes virtuais.
+- `.venv`: nome da pasta que será criada.
+
+### Ativar a venv (toda vez que abrir um terminal novo)
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+Aparece `(.venv)` no começo da linha. Ativar só muda o **PATH** daquele terminal: o `.venv\Scripts` passa a ser
+a primeira pasta onde o Windows procura o `python` e o `pip`.
+
+Se o PowerShell bloquear o script (erro de "execution policy"), rode **uma vez só**:
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+```
+
+### Desativar a venv
+
+```powershell
+deactivate
+```
+
+### Conferir qual Python e qual pip estão sendo usados
+
+```powershell
+python -c "import sys; print(sys.executable)"
+where.exe python
+where.exe pip
+```
+
+- O primeiro imprime o caminho do Python que está rodando. Com a venv ativa, deve terminar em `.venv\Scripts\python.exe`.
+- `where.exe` lista, **em ordem**, todos os `python.exe` / `pip.exe` que o Windows encontra no PATH. O **primeiro** da lista é o que roda.
+
+### Recriar a venv do zero (quando ela quebrar)
+
+```powershell
+deactivate
+Remove-Item -Recurse -Force .venv
+py -3.14 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+python -m playwright install chromium
+```
+
+---
+
+## 3. Instalar e conferir as bibliotecas (pip)
+
+**O que é:** o `pip` é o instalador de bibliotecas do Python (equivalente ao Maven no Java).
+As bibliotecas vêm do **PyPI** (pypi.org), o repositório público de pacotes Python.
+
+**Sempre use `python -m pip`, nunca só `pip`.** Assim o pip usado é, com certeza, o do mesmo Python que está rodando
+(o da venv). O `pip` sozinho é o primeiro `pip.exe` que o Windows encontrar, que pode ser de outro Python.
+
+### Atualizar o próprio pip
+
+```powershell
+python -m pip install --upgrade pip
+```
+
+### Instalar todas as bibliotecas do projeto
+
+```powershell
+python -m pip install -r requirements.txt
+```
+
+- `install`: instalar.
+- `-r requirements.txt`: ler a lista de bibliotecas desse arquivo.
+
+O `requirements.txt` deste projeto é escrito **à mão**, só com as bibliotecas que o projeto usa diretamente,
+cada uma com a versão fixa (`pytest==9.2.0`). As dependências delas o pip resolve sozinho.
+
+### Conferir se as bibliotecas instaladas são compatíveis entre si
+
+```powershell
+python -m pip check
+```
+
+Resposta esperada: `No broken requirements found.`
+
+### Ver o que está instalado
+
+```powershell
+python -m pip list
+python -m pip freeze
+python -m pip show pytest-bdd
+```
+
+- `list`: tabela com nome e versão de tudo o que está instalado.
+- `freeze`: a mesma coisa, no formato do `requirements.txt` (`nome==versão`).
+  Mostra **também** as dependências das dependências, por isso tem bem mais linhas que o nosso `requirements.txt`.
+- `show <nome>`: detalhes de uma biblioteca (versão, de quem ela depende, quem depende dela).
+
+### Baixar o navegador do Playwright
+
+```powershell
+python -m playwright install chromium
+```
+
+O Playwright **não usa o Chrome instalado no seu PC**: cada versão do Playwright vem casada com uma versão exata
+do navegador, que ele baixa para `C:\Users\<você>\AppData\Local\ms-playwright`.
+Rode de novo sempre que mudar a versão do `playwright` no `requirements.txt`.
+
+Para os três navegadores (etapa 10):
+
+```powershell
+python -m playwright install chromium firefox webkit
+```
+
+---
+
+## 4. Rodar os testes (pytest)
+
+**O que é:** o pytest é o executor de testes (equivalente ao JUnit). O pytest-bdd é um "complemento" dele
+que lê os arquivos `.feature` (equivalente ao Cucumber).
+
+### Como o pytest encontra os testes
+
+1. Lê o `pytest.ini` e vê `testpaths = tests`: procura dentro da pasta `tests/`.
+2. Dentro dela, procura arquivos com nome **`test_*.py`** (ex.: `test_login.py`). Arquivos com outro nome são ignorados.
+3. Dentro de cada arquivo, a linha `scenarios("login/login.feature")` transforma cada cenário do `.feature` em um teste.
+4. **Só depois** aplica os filtros (`-m`, `-k`).
+
+Na saída, `collected 13 items / 12 deselected / 1 selected` quer dizer: achou 13, o filtro tirou 12, vai rodar 1.
+
+### Comandos
+
+| Objetivo | Comando completo |
+|---|---|
+| Rodar **todos** os testes | `python -m pytest` |
+| Rodar todos, uma linha por teste | `python -m pytest -v` |
+| Rodar todos, saída resumida | `python -m pytest -q` |
+| Rodar só os testes com uma **tag** | `python -m pytest -m smoke` |
+| Combinar tags | `python -m pytest -m "login and not falha_esperada"` |
+| Uma tag **ou** outra | `python -m pytest -m "login or produtos"` |
+| Rodar testes cujo **nome** contém um texto | `python -m pytest -k "us01ca10"` |
+| Rodar **um arquivo** | `python -m pytest tests/step_defs/test_login.py` |
+| Só **listar** o que rodaria, sem rodar | `python -m pytest --collect-only -q` |
+| Listar o que rodaria com um filtro | `python -m pytest -m smoke --collect-only -q` |
+| Parar no **primeiro** teste que falhar | `python -m pytest -x` |
+| **Ver** o navegador | `python -m pytest -m smoke --headed` |
+| Ver o navegador, devagar | `python -m pytest -m smoke --headed --slowmo 500` |
+| Ver as tags registradas | `python -m pytest --markers` |
+
+O que cada opção faz:
+
+| Opção | Significado |
+|---|---|
+| `-v` | *verbose*: uma linha por teste, com o nome e o resultado (`PASSED`, `FAILED`) |
+| `-q` | *quiet*: o mínimo de texto |
+| `-m "expressão"` | filtra pelas **tags** do `.feature` (`@smoke`, `@login`...). Aceita `and`, `or`, `not` e parênteses. |
+| `-k "texto"` | filtra pelo **nome** do teste (o nome que aparece no `--collect-only`). Aceita `and`, `or`, `not`. |
+| `--collect-only` | lista os testes que seriam executados, sem executar |
+| `-x` | para tudo no primeiro teste que falhar |
+| `--headed` | abre a janela do navegador (o padrão é sem janela, o *headless*) |
+| `--slowmo 500` | espera 500 milissegundos entre cada ação do navegador (só para acompanhar com os olhos) |
+| `--markers` | lista as tags registradas no `pytest.ini` |
+
+**`-m` × `-k`:** o `-m` olha as **tags**; o `-k` olha o **nome do teste**.
+Use `-k` quando quiser um cenário específico que não tem tag só dele.
+
+### Como ler a saída
+
+```
+tests\step_defs\test_login.py .....FFFFFFFF                                [100%]
+```
+
+| Símbolo | Significado |
+|---|---|
+| `.` | passou |
+| `F` | falhou (*failed*): uma verificação não bateu |
+| `E` | erro (*error*): algo quebrou antes ou depois do teste (ex.: preparação) |
+| `s` | pulado (*skipped*) |
+| `x` | falhou, mas a falha era esperada (*xfail*): etapa 7 |
+
+No fim aparece o resumo (`1 passed, 12 deselected in 5.99s`) e, com `-ra` (já configurado no `pytest.ini`),
+a lista do que não passou e o motivo.
+
+### O que o `pytest.ini` faz
+
+É o arquivo de configuração do pytest (equivalente ao `junit-platform.properties`).
+Tudo o que está nele vale para **toda** execução, sem precisar repetir no comando.
+
+| Linha | Para quê |
+|---|---|
+| `testpaths = tests` | onde procurar os testes |
+| `bdd_features_base_dir = tests/features` | a partir de onde o `scenarios()` procura os `.feature` |
+| `base_url = https://www.saucedemo.com` | endereço do site: `page.goto("/")` abre a página inicial |
+| `addopts = --strict-markers -ra` | opções sempre ligadas: tag desconhecida vira erro; resumo do que não passou no fim |
+| `markers = ...` | lista das tags válidas, com descrição |
+| `filterwarnings = ...` | avisos que podem ser ignorados (cada um com o motivo comentado) |
+
+---
+
+## 5. Codegen: gravar ações e descobrir locators
+
+**O que é:** você usa o site com o mouse e o teclado, e o Playwright escreve o código correspondente.
+
+```powershell
+python -m playwright codegen https://www.saucedemo.com
+```
+
+Abrem duas janelas: o **navegador** (onde você interage) e o **Playwright Inspector** (onde o código aparece).
+
+| Recurso | Como usar |
+|---|---|
+| Gravar ações | clicar e digitar no navegador; cada ação vira uma linha de código |
+| Ver o locator de um elemento | passar o mouse sobre o elemento |
+| Gravar uma **verificação** (asserção) | usar os botões da barra que aparece no topo do navegador (visível, texto, valor) |
+| Escolher a linguagem | menu *Target* no Inspector (use **Python** ou **Pytest**) |
+| Copiar o código | botão de copiar no Inspector |
+| Recomeçar | botão *Clear* |
+
+Opções úteis (ver todas com `python -m playwright codegen --help`):
+
+```powershell
+python -m playwright codegen --target python-pytest https://www.saucedemo.com
+python -m playwright codegen -o rascunho.py https://www.saucedemo.com
+python -m playwright codegen --device "iPhone 15" https://www.saucedemo.com
+```
+
+- `--target python-pytest`: gera o código no formato de teste do pytest.
+- `-o rascunho.py`: salva o código num arquivo.
+- `--device "iPhone 15"`: abre o site simulando um celular.
+
+**Limitações (importante):**
+
+- O código gerado é um **rascunho**, não o código final.
+- Ele grava o que você **fez**, não o que você **quis testar**: quase sempre faltam verificações.
+- Ele grava os seus "vícios": um clique no campo antes de digitar, por exemplo, que não é necessário.
+- Não organiza nada: sem Page Objects, sem reaproveitamento, dados fixos no código.
+- A qualidade do locator depende do site: o Sauce Demo tem `data-test` em tudo, por isso os locators ficam bons.
+  Em sites sem isso, ele usa CSS ou texto, que quebram com facilidade.
+
+Use o codegen para **descobrir** como localizar e manipular um elemento; o código do projeto você escreve e organiza.
+
+---
+
+## 6. Inspector: rodar o teste passo a passo
+
+**O que é:** o modo de depuração (*debug*) do Playwright. O teste para antes de cada ação e você avança no seu ritmo.
+
+```powershell
+$env:PWDEBUG = "1"
+python -m pytest -m smoke
+Remove-Item Env:PWDEBUG
+```
+
+- `$env:PWDEBUG = "1"`: cria a variável de ambiente `PWDEBUG` **só neste terminal**. O Playwright vê a variável e entra em modo debug.
+- O segundo comando roda o teste (pode ser qualquer filtro).
+- `Remove-Item Env:PWDEBUG`: apaga a variável. **Sem isso, todo teste rodado nesse terminal vai parar no debug.**
+
+No modo debug, o navegador abre com janela, o tempo limite das ações é desligado, e o teste pausa antes da primeira ação.
+
+| Botão do Inspector | O que faz |
+|---|---|
+| *Resume* (▶) | continua até o fim (ou até a próxima pausa) |
+| *Step over* | executa **uma** ação e para de novo |
+| *Pick locator* | ative o botão **primeiro**; depois passe o mouse sobre um elemento do navegador para ver o locator. Clicar no elemento coloca o locator no campo, onde dá para editar e testar. |
+| Campo ao lado do *Pick locator* | mostra o locator da ação em que o teste está parado; editar o texto destaca os elementos encontrados |
+| Aba *Log* | mostra o que o Playwright esperou antes de agir (útil quando algo demora ou não aparece) |
+
+---
+
+## 7. Git: os comandos do dia a dia
+
+| Objetivo | Comando completo |
+|---|---|
+| Ver o que mudou | `git status` |
+| Ver o histórico resumido | `git log --oneline -5` |
+| Preparar todas as mudanças | `git add .` |
+| Criar o commit | `git commit -m "tipo: descrição"` |
+| Juntar mudanças ao **último** commit (só se ainda **não** foi enviado) | `git commit --amend -m "tipo: descrição"` |
+| Enviar para o GitHub | `git push` |
+
+No `git status`, `ahead 1` quer dizer: 1 commit feito no seu PC que ainda não foi para o GitHub.
+
+---
+
+## 8. Erros que já apareceram e o que significam
+
+| Erro / sintoma | Significado | O que fazer |
+|---|---|---|
+| `where.exe pip` mostra o pip global mesmo com a venv ativa | a venv está sem o `pip.exe` (atualização do pip interrompida) | recriar a venv (seção 2) |
+| `'carinho' not found in markers configuration option` + `Interrupted: 1 error during collection` | tag com erro de digitação no `.feature`; com `--strict-markers`, **nenhum** teste roda | corrigir a tag ou registrá-la no `pytest.ini` |
+| `StepDefinitionNotFoundError: Step definition is not found: When "..."` | o passo existe no `.feature`, mas ainda não existe função Python para ele | escrever o passo no arquivo de steps |
+| `AssertionError: Locator expected to have text ... element(s) not found` + `timeout 5000ms` | o `expect` esperou 5 segundos e o elemento não apareceu | conferir o locator (Inspector); se for lentidão do site, ver o tempo de espera (etapa 6) |
+| O mesmo teste às vezes passa, às vezes falha, sem nada mudar | teste **instável** (*flaky*): em geral, um tempo de espera no limite | investigar a causa; nunca "rodar de novo até passar" |
+| `PytestRemovedIn10Warning: Session-scoped fixtures defined as instance methods...` | aviso do pytest 9 sobre a fixture `base_url` do pytest-playwright 0.10.0; não é código nosso | já filtrado no `pytest.ini`; **não** subir para o pytest 10 antes de o pytest-playwright ser atualizado |
+| Acento aparece como `�` quando a saída passa por `\|` no PowerShell | codificação de caracteres do terminal | rodar `$env:PYTHONUTF8 = "1"` no terminal |
+| Ao salvar um `.feature` no VS Code, a indentação fica bagunçada | o formatador da extensão de Gherkin não conhece as palavras em português | o projeto tem `.vscode/settings.json` com `formatConfOverride` (Funcionalidade, Cenário, Dado...); para desfazer o estrago: `git restore caminho/do/arquivo.feature` |
+| `fixture 'pagina' not found` | um parâmetro de função tem nome que não corresponde a nenhuma fixture | usar o nome exato da fixture (ex.: `page`) |
+
+---
+
+## 9. Glossário
+
+| Termo | Significado |
+|---|---|
+| **venv** | ambiente virtual: o Python isolado do projeto (pasta `.venv`) |
+| **pip** | instalador de bibliotecas do Python |
+| **PyPI** | repositório público de bibliotecas Python (pypi.org) |
+| **módulo** | um arquivo `.py` |
+| **pacote** | uma pasta de módulos, marcada com um `__init__.py` |
+| **import** | trazer código de um módulo para usar no arquivo atual |
+| **fixture** | algo que o pytest **prepara e entrega** para o teste, pelo nome do parâmetro (ex.: `page`) |
+| **marker** | etiqueta de um teste no pytest; cada tag do `.feature` vira um marker |
+| **tag** | etiqueta no `.feature` (`@smoke`), usada para filtrar |
+| **passo / step** | uma linha do cenário (`Dado`, `Quando`, `Então`) ligada a uma função Python |
+| **Esquema do Cenário** | cenário com tabela de Exemplos: o mesmo passo a passo roda uma vez por linha (parametrização) |
+| **locator** | a "receita" para encontrar um elemento na página (`get_by_role("button", name="Login")`) |
+| **asserção** | verificação; se não bater, o teste falha (`expect(...).to_have_text(...)`) |
+| **headless / headed** | sem janela / com janela do navegador |
+| **flaky** | teste instável: falha às vezes, sem mudança no código |
+| **smoke** | teste rápido que diz se o ambiente e o site estão de pé |
+| **PATH** | lista de pastas onde o Windows procura os programas, em ordem |
+| **variável de ambiente** | configuração que vale para o terminal (ex.: `PWDEBUG`, `PYTHONUTF8`) |
+
+---
+
+## 10. Onde aprender: documentação por assunto
+
+**Idioma:** só a documentação do **Python** tem versão oficial em **português**.
+Playwright, pytest, pytest-bdd e pip são em **inglês**. Para essas, o tradutor do navegador
+(Chrome/Edge: botão direito na página → *Traduzir para português*) funciona bem, mas **mantenha os códigos em inglês**:
+o tradutor às vezes "traduz" nomes de funções.
+
+Legenda: **[PT]** em português · **[EN]** em inglês · ⭐ ler primeiro
+
+### Ambiente e pip (etapa 0)
+
+| O que ler | Onde |
+|---|---|
+| ⭐ Ambientes virtuais e pacotes **[PT]** | https://docs.python.org/pt-br/3/tutorial/venv.html |
+| Usando o Python no Windows (o launcher `py`) **[PT]** | https://docs.python.org/pt-br/3/using/windows.html |
+| Guia de uso do pip **[EN]** | https://pip.pypa.io/en/stable/user_guide/ |
+| Formato do `requirements.txt` **[EN]** | https://pip.pypa.io/en/stable/reference/requirements-file-format/ |
+
+### Python: a linguagem (todas as etapas)
+
+| O que ler | Onde |
+|---|---|
+| ⭐ Tutorial do Python, do começo **[PT]** | https://docs.python.org/pt-br/3/tutorial/index.html |
+| ⭐ Módulos e pacotes (`import`, `from ... import`, `__init__.py`) **[PT]** | https://docs.python.org/pt-br/3/tutorial/modules.html |
+| `pathlib` (`Path`, `__file__`, `.parents`) **[PT]** | https://docs.python.org/pt-br/3/library/pathlib.html |
+| `re`: expressões regulares **[PT]** | https://docs.python.org/pt-br/3/library/re.html |
+| Guia de expressões regulares (mais didático) **[PT]** | https://docs.python.org/pt-br/3/howto/regex.html |
+| Glossário oficial **[PT]** | https://docs.python.org/pt-br/3/glossary.html |
+
+### Gherkin e pytest-bdd (etapa 3)
+
+| O que ler | Onde |
+|---|---|
+| ⭐ Referência do Gherkin (Funcionalidade, Esquema, Exemplos, tags) **[EN]** | https://cucumber.io/docs/gherkin/reference/ |
+| Palavras do Gherkin em cada idioma (inclui português) **[EN]** | https://cucumber.io/docs/gherkin/languages/ |
+| ⭐ Documentação do pytest-bdd (scenarios, steps, parsers, tags) **[EN]** | https://pytest-bdd.readthedocs.io/en/stable/ |
+
+### pytest (etapa 4)
+
+| O que ler | Onde |
+|---|---|
+| ⭐ Primeiros passos **[EN]** | https://docs.pytest.org/en/stable/getting-started.html |
+| ⭐ Como chamar o pytest (todas as opções de linha de comando) **[EN]** | https://docs.pytest.org/en/stable/how-to/usage.html |
+| Markers (tags, `-m`, `--strict-markers`) **[EN]** | https://docs.pytest.org/en/stable/how-to/mark.html |
+| Como o pytest encontra os testes (`test_*.py`) **[EN]** | https://docs.pytest.org/en/stable/explanation/goodpractices.html |
+| ⭐ Fixtures (o que é o `page` que chega pronto) **[EN]** | https://docs.pytest.org/en/stable/how-to/fixtures.html |
+| Arquivo de configuração (`pytest.ini`) **[EN]** | https://docs.pytest.org/en/stable/reference/customize.html |
+| Avisos (*warnings*) e `filterwarnings` **[EN]** | https://docs.pytest.org/en/stable/how-to/capture-warnings.html |
+
+### Playwright (etapa 4 em diante)
+
+| O que ler | Onde |
+|---|---|
+| ⭐ Introdução e instalação **[EN]** | https://playwright.dev/python/docs/intro |
+| ⭐ Plugin do pytest (`page`, `--headed`, `--browser`, `base_url`) **[EN]** | https://playwright.dev/python/docs/test-runners |
+| ⭐ Codegen **[EN]** | https://playwright.dev/python/docs/codegen-intro |
+| Codegen: recursos avançados **[EN]** | https://playwright.dev/python/docs/codegen |
+| ⭐ Debug e Inspector (`PWDEBUG`, *Pick locator*) **[EN]** | https://playwright.dev/python/docs/debug |
+| Navegadores (por que o Playwright baixa os próprios) **[EN]** | https://playwright.dev/python/docs/browsers |
+| Locators (`get_by_role`, `get_by_placeholder`...): base da etapa 5 **[EN]** | https://playwright.dev/python/docs/locators |
+| Asserções (`expect`, espera automática): base da etapa 5 **[EN]** | https://playwright.dev/python/docs/test-assertions |
+| Referência completa do `page` (consulta, não leitura) **[EN]** | https://playwright.dev/python/docs/api/class-page |
+
+### YAML (dados do projeto)
+
+| O que ler | Onde |
+|---|---|
+| Documentação do PyYAML (`safe_load`) **[EN]** | https://pyyaml.org/wiki/PyYAMLDocumentation |
+
+### Sugestão de ordem de leitura (até a etapa 4)
+
+1. Python: *Ambientes virtuais e pacotes* e *Módulos* **[PT]**.
+2. pytest: *Primeiros passos* e *Como chamar o pytest*.
+3. pytest: *Fixtures* (só a primeira parte, até entender como o `page` chega pronto).
+4. Playwright: *Introdução*, *Plugin do pytest*, *Codegen* e *Debug*.
+5. Gherkin: *Referência* (você já domina; vale para comparar com o que usou no Cucumber).
+
+### No VS Code (o seu "Ctrl+clique" do Robot)
+
+Funciona com a extensão **Python** instalada e o interpretador `.venv` selecionado
+(`Ctrl+Shift+P` → *Python: Select Interpreter*):
+
+- **passar o mouse** sobre uma função (`fill`, `expect`, `to_have_text`): mostra a documentação dela;
+- **Ctrl+clique**: abre o código da biblioteca, com a documentação escrita em cima de cada função;
+- digitar `page.` e esperar (ou `Ctrl+Espaço`): lista tudo o que o `page` sabe fazer.
+
+---
+
+## 11. Formatação do código Python (Ruff)
+
+**O que é:** um *formatador* arruma o "visual" do código (espaços, linhas em branco, aspas, quebras de linha)
+sempre do mesmo jeito, para ninguém perder tempo com isso. No Python, o padrão de estilo se chama **PEP 8**.
+O formatador usado no projeto é o **Ruff** (extensão `charliermarsh.ruff` no VS Code).
+
+O projeto já está configurado (`.vscode/settings.json`): ao **salvar** um arquivo `.py`, o Ruff formata
+e organiza os imports sozinho. A extensão já traz o Ruff embutido; não precisa instalar nada com o pip.
+
+Regras do PEP 8 que você vai ver o tempo todo:
+
+| Regra | Exemplo |
+|---|---|
+| **2 linhas em branco** antes e depois de cada função ou classe do arquivo | entre os `@given`, `@when`, `@then` do `test_login.py` |
+| **1 linha em branco** depois da docstring do arquivo (o texto entre `"""` na primeira linha) | |
+| Imports em grupos: primeiro os do Python, uma linha em branco, depois os das bibliotecas instaladas | `import re` ... linha em branco ... `import yaml` |
+| Indentação de **4 espaços** | dentro de cada função |
+| Linha com no máximo **88 caracteres** (padrão do Ruff) | o Ruff quebra linhas de código longas; comentários longos ele não mexe |
+
+Pelo terminal (opcional, se quiser usar fora do VS Code, instale antes com `python -m pip install ruff`):
+
+```powershell
+python -m ruff format --diff tests
+python -m ruff format tests
+python -m ruff check tests
+```
+
+- `format --diff`: **mostra** o que mudaria, sem mudar nada.
+- `format`: **aplica** a formatação.
+- `check`: procura problemas no código (import não usado, variável que não existe...).
+
+| O que ler | Onde |
+|---|---|
+| PEP 8, o guia de estilo do Python **[EN]** | https://peps.python.org/pep-0008/ |
+| Formatador do Ruff **[EN]** | https://docs.astral.sh/ruff/formatter/ |

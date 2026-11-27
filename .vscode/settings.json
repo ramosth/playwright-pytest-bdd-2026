@@ -1,0 +1,34 @@
+{
+    "python.defaultInterpreterPath": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
+    "cucumberautocomplete.steps": [
+        "tests/step_defs/**/*.py",
+        "tests/conftest.py"
+    ],
+    "cucumberautocomplete.syncfeatures": "tests/features/**/*.feature",
+    "cucumberautocomplete.strictGherkinCompletion": true,
+    "cucumberautocomplete.gherkinDefinitionPart": "@(given|when|then)\\((parsers\\.(parse|re)\\()?",
+    "cucumberautocomplete.formatConfOverride": {
+        "Funcionalidade:": 0,
+        "Contexto:": 1,
+        "Cenário:": 1,
+        "Esquema do Cenário:": 1,
+        "Exemplos:": 2,
+        "Dado": 2,
+        "Quando": 2,
+        "Então": 2,
+        "E ": 2,
+        "Mas ": 2
+    },
+    "[feature]": {
+        "editor.tabSize": 2,
+        "editor.insertSpaces": true,
+        "editor.detectIndentation": false
+    },
+    "[python]": {
+        "editor.defaultFormatter": "charliermarsh.ruff",
+        "editor.formatOnSave": true,
+        "editor.codeActionsOnSave": {
+            "source.organizeImports": "explicit"
+        }
+    }
+}
