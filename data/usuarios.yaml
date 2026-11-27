@@ -1,0 +1,31 @@
+# Usuários do Sauce Demo e compradores usados no checkout.
+# Nos .feature, citados só pela chave (STANDARD, PROBLEM, PADRAO...).
+#
+# Aviso: aqui a senha é a senha pública do site de testes. Em projeto real,
+# senha não fica no repositório: vem de variável de ambiente ou dos segredos da esteira.
+
+usuarios:
+  STANDARD:
+    username: standard_user
+    senha: secret_sauce
+  LOCKED_OUT:
+    username: locked_out_user
+    senha: secret_sauce
+  PROBLEM:
+    username: problem_user
+    senha: secret_sauce
+  PERFORMANCE_GLITCH:
+    username: performance_glitch_user
+    senha: secret_sauce
+  ERROR:
+    username: error_user
+    senha: secret_sauce
+  VISUAL:
+    username: visual_user
+    senha: secret_sauce
+
+compradores:
+  PADRAO:
+    nome: Maria
+    sobrenome: Silva
+    cep: 20000-000
