@@ -5,8 +5,14 @@
         "tests/conftest.py"
     ],
     "cucumberautocomplete.syncfeatures": "tests/features/**/*.feature",
-    "cucumberautocomplete.strictGherkinCompletion": true,
-    "cucumberautocomplete.gherkinDefinitionPart": "@(given|when|then)\\((parsers\\.(parse|re)\\()?",
+    "cucumberautocomplete.strictGherkinCompletion": false,
+    "cucumberautocomplete.gherkinDefinitionPart": "@(given|when|then)\\((?:parsers\\.(?:parse|re)\\()?",
+    "cucumberautocomplete.customParameters": [
+        {
+            "parameter": "{chave}",
+            "value": "(?:[A-Z_]+|<\\w+>)"
+        }
+    ],
     "cucumberautocomplete.formatConfOverride": {
         "Funcionalidade:": 0,
         "Contexto:": 1,

@@ -278,6 +278,9 @@ Na saída, `collected 13 items / 12 deselected / 1 selected` quer dizer: achou 1
 | Combinar tags | `python -m pytest -m "login and not falha_esperada"` |
 | Uma tag **ou** outra | `python -m pytest -m "login or produtos"` |
 | Rodar testes cujo **nome** contém um texto | `python -m pytest -k "us01ca10"` |
+| Rodar **dois ou mais** testes pelo nome | `python -m pytest -k "US01-CA01 or US01-CA02a" -v` |
+| Rodar todos os que **começam** com um id (CA02a, CA02b...) | `python -m pytest -k "US01-CA02" -v` |
+| Rodar pelo nome, **tirando** alguns | `python -m pytest -k "US01 and not CA10" -v` |
 | Rodar **um arquivo** | `python -m pytest tests/step_defs/test_login.py` |
 | Só **listar** o que rodaria, sem rodar | `python -m pytest --collect-only -q` |
 | Listar o que rodaria com um filtro | `python -m pytest -m smoke --collect-only -q` |
@@ -302,6 +305,16 @@ O que cada opção faz:
 
 **`-m` × `-k`:** o `-m` olha as **tags**; o `-k` olha o **nome do teste**.
 Use `-k` quando quiser um cenário específico que não tem tag só dele.
+
+**Atenção: use um `-k` só.** Para juntar vários nomes, escreva tudo dentro das **mesmas aspas**, com `or`.
+Se repetir a opção (`-k "A" -k "B"`), o pytest **considera só o último** e roda apenas o B.
+O mesmo vale para o `-m`.
+
+- `or` = "um **ou** outro": junta testes.
+- `and` = "os dois **ao mesmo tempo**": o nome precisa conter os dois textos. `-k "US01-CA01 and US01-CA02a"` não roda nada,
+  porque nenhum teste se chama as duas coisas.
+- O `-k` procura o texto **dentro** do nome (por isso `US01-CA02` pega o CA02a, CA02b, CA02c e CA02d)
+  e não diferencia maiúsculas de minúsculas (`us01-ca01` também funciona).
 
 ### Como ler a saída
 
@@ -400,8 +413,9 @@ No modo debug, o navegador abre com janela, o tempo limite das ações é deslig
 |---|---|
 | *Resume* (▶) | continua até o fim (ou até a próxima pausa) |
 | *Step over* | executa **uma** ação e para de novo |
-| *Pick locator* | ative o botão **primeiro**; depois passe o mouse sobre um elemento do navegador para ver o locator. Clicar no elemento coloca o locator no campo, onde dá para editar e testar. |
-| Campo ao lado do *Pick locator* | mostra o locator da ação em que o teste está parado; editar o texto destaca os elementos encontrados |
+| *Pick locator* | ative o botão **primeiro**; depois passe o mouse sobre um elemento do navegador para ver o locator. Clicar no elemento leva o locator para a aba *Locator*. |
+| *Record* (gravar) e os botões de asserção (visibilidade, texto, valor) | são do modo de **gravação** (codegen); no modo debug ficam desativados ou sem uso |
+| Aba *Locator* | mostra o locator escolhido com o *Pick locator*. O texto é **editável**: troque o locator ali (ex.: `get_by_role("button", name="Login")`) e o navegador destaca os elementos que ele encontra. Bom para testar um locator **antes** de colocar no código. |
 | Aba *Log* | mostra o que o Playwright esperou antes de agir (útil quando algo demora ou não aparece) |
 
 ---
@@ -433,6 +447,7 @@ No `git status`, `ahead 1` quer dizer: 1 commit feito no seu PC que ainda não f
 | `PytestRemovedIn10Warning: Session-scoped fixtures defined as instance methods...` | aviso do pytest 9 sobre a fixture `base_url` do pytest-playwright 0.10.0; não é código nosso | já filtrado no `pytest.ini`; **não** subir para o pytest 10 antes de o pytest-playwright ser atualizado |
 | Acento aparece como `�` quando a saída passa por `\|` no PowerShell | codificação de caracteres do terminal | rodar `$env:PYTHONUTF8 = "1"` no terminal |
 | Ao salvar um `.feature` no VS Code, a indentação fica bagunçada | o formatador da extensão de Gherkin não conhece as palavras em português | o projeto tem `.vscode/settings.json` com `formatConfOverride` (Funcionalidade, Cenário, Dado...); para desfazer o estrago: `git restore caminho/do/arquivo.feature` |
+| Passo do `.feature` com **sublinhado amarelo** e a mensagem `Was unable to find step for "..."` | a extensão de Gherkin não achou função Python para esse passo (o mesmo aviso do `StepDefinitionNotFoundError`, só que no editor, antes de rodar) | se o passo ainda não foi implementado, é o aviso certo; se já existe, conferir o `.vscode/settings.json` (`gherkinDefinitionPart` e `customParameters`) e recarregar o VS Code (`Ctrl+Shift+P` → *Reload Window*) |
 | `fixture 'pagina' not found` | um parâmetro de função tem nome que não corresponde a nenhuma fixture | usar o nome exato da fixture (ex.: `page`) |
 
 ---
@@ -547,6 +562,7 @@ Funciona com a extensão **Python** instalada e o interpretador `.venv` selecion
 - **passar o mouse** sobre uma função (`fill`, `expect`, `to_have_text`): mostra a documentação dela;
 - **Ctrl+clique**: abre o código da biblioteca, com a documentação escrita em cima de cada função;
 - digitar `page.` e esperar (ou `Ctrl+Espaço`): lista tudo o que o `page` sabe fazer.
+- no `.feature`, **Ctrl+clique num passo** abre a função Python que executa esse passo; passo com **sublinhado amarelo** = ainda sem função.
 
 ---
 
