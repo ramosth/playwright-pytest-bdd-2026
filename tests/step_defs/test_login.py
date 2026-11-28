@@ -1,18 +1,14 @@
-"""Passos do login. Etapa 4: só o necessário para o smoke (US01-CA01)."""
+"""Passos do login."""
 
 import re
-from pathlib import Path
 
-import yaml
 from playwright.sync_api import Page, expect
 from pytest_bdd import given, parsers, scenarios, then, when
 
+from utils.dados import USUARIOS
+
 # Liga este arquivo aos cenários do .feature (caminho a partir do bdd_features_base_dir do pytest.ini)
 scenarios("login/login.feature")
-
-# PROVISÓRIO: na etapa 5, a leitura dos YAML vai para um módulo próprio
-ARQUIVO_USUARIOS = Path(__file__).parents[2] / "data" / "usuarios.yaml"
-USUARIOS = yaml.safe_load(ARQUIVO_USUARIOS.read_text(encoding="utf-8"))["usuarios"]
 
 
 @given("que estou na página de login")
