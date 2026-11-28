@@ -21,6 +21,7 @@ O guia cresce a cada etapa do projeto.
 10. [Onde aprender: documentação por assunto](#10-onde-aprender-documentação-por-assunto)
 11. [Formatação do código Python (Ruff)](#11-formatação-do-código-python-ruff)
 12. [Locators: como encontrar elementos na página](#12-locators-como-encontrar-elementos-na-página)
+13. [Nomes no Python: arquivo, classe, fixture e tipos](#13-nomes-no-python-arquivo-classe-fixture-e-tipos)
 
 ---
 
@@ -694,3 +695,119 @@ Prefira `filter` a `.nth()`: se a ordem dos itens mudar, o `.nth()` pega o eleme
 | ⭐ Locators (todos os tipos, `filter`, `and_`) **[EN]** | https://playwright.dev/python/docs/locators |
 | Outros seletores (CSS, XPath, texto) **[EN]** | https://playwright.dev/python/docs/other-locators |
 | Seletores CSS, referência didática **[PT]** | https://developer.mozilla.org/pt-BR/docs/Web/CSS/CSS_selectors |
+
+---
+
+## 13. Nomes no Python: arquivo, classe, fixture e tipos
+
+No projeto, a mesma palavra aparece em papéis diferentes (`login_page.py`, `LoginPage`, `login_page`).
+Os nomes parecidos são uma **convenção**, não uma obrigação. Esta seção separa cada coisa.
+
+### As "caixas" do Python
+
+| Nome | O que é | Exemplos no projeto |
+|---|---|---|
+| **pacote** | uma **pasta** de módulos (tem um `__init__.py`) | `pages`, `utils`, `playwright` |
+| **módulo** | um **arquivo** `.py` | `login_page.py`, `dados.py` |
+| **biblioteca** | o que se **instala** com o pip; por dentro, é um ou mais pacotes | `playwright`, `pytest-bdd` |
+
+O ponto no import funciona como a barra de pasta: `playwright.sync_api` = a parte `sync_api` **de dentro** do pacote `playwright`;
+`pages.login_page` = o módulo `login_page.py` de dentro do pacote `pages`.
+
+### Três coisas com nomes parecidos
+
+| Onde aparece | O que é | Nome |
+|---|---|---|
+| `pages/login_page.py` | o **arquivo** (módulo) | `login_page` |
+| `class LoginPage:` dentro dele | a **classe** (o "molde" da página) | `LoginPage` |
+| `def login_page(page) -> LoginPage:` no `conftest.py` | a **fixture** (quem entrega a página pronta para o passo) | `login_page` |
+
+**Convenção de escrita do Python (PEP 8):**
+
+- arquivos, funções, fixtures e variáveis: **minúsculas com `_`** (`login_page`, `fazer_login`);
+- classes: **cada palavra começando com maiúscula, sem `_`** (`LoginPage`, `ProdutosPage`).
+
+Por isso o arquivo e a fixture "coincidem": os dois seguem a mesma regra e receberam o nome da classe que contêm ou entregam.
+
+**A única regra obrigatória:** o **nome do parâmetro** no passo tem que ser **igual ao nome da fixture**.
+É assim que o pytest sabe o que entregar. O resto é escolha.
+
+### O mesmo código com nomes sem relação entre si
+
+Arquivo `pages/tela_entrada.py`, classe `TelaDeLogin`, fixture `minha_tela`:
+
+**`pages/tela_entrada.py`**
+
+```python
+class TelaDeLogin:
+    def __init__(self, page): ...
+    def abrir(self): ...
+```
+
+**`tests/conftest.py`**
+
+```python
+from pages.tela_entrada import TelaDeLogin
+#          └── arquivo ─┘        └─ classe ┘
+
+
+@pytest.fixture
+def minha_tela(page: Page) -> TelaDeLogin:
+#   └ fixture ┘                └─ classe ┘
+    return TelaDeLogin(page)
+```
+
+**`tests/step_defs/test_login.py`**
+
+```python
+from pages.tela_entrada import TelaDeLogin
+
+
+@given("que estou na página de login")
+def abrir_pagina_de_login(minha_tela: TelaDeLogin):
+#                         └ fixture ┘  └─ classe ┘
+    minha_tela.abrir()
+```
+
+| Se mudar o nome do... | Precisa mudar também |
+|---|---|
+| **arquivo** | só as linhas de **import** (`from pages.tela_entrada import ...`) |
+| **classe** | o import, o `return TelaDeLogin(page)` e os tipos depois dos `:` e do `->` |
+| **fixture** | o **nome do parâmetro** em todos os passos que a usam e o uso dentro deles (`minha_tela.abrir()`) |
+
+### Os sinais `:` e `->` (anotações de tipo)
+
+```python
+def login_page(page: Page) -> LoginPage:
+```
+
+- **`page: Page`**: o `:` diz o **tipo do parâmetro** ("o parâmetro `page` é um objeto da classe `Page`").
+- **`-> LoginPage`**: o `->` diz o tipo que a função **devolve**.
+
+No passo:
+
+```python
+def abrir_pagina_de_login(login_page: LoginPage):
+#                         └─ nome ─┘  └─ tipo ┘
+```
+
+- **antes do `:`** = o **nome** do parâmetro (tem que ser o nome da fixture);
+- **depois do `:`** = o **tipo**, a **classe** do objeto que vai chegar.
+
+**Os tipos são opcionais.** Sem o `: LoginPage`, o teste roda igual. Eles servem para o VS Code saber que objeto é aquele
+e autocompletar (`login_page.` → `abrir`, `fazer_login`). É por isso que o `test_login.py` importa o `LoginPage`:
+para poder escrever o tipo, não para criar a página.
+
+O `page: Page` segue a mesma lógica: `page` é o nome da fixture do pytest-playwright; `Page` é a classe, importada de `playwright.sync_api`.
+
+### O que chega no passo
+
+O passo **não recebe o arquivo inteiro**: recebe **um objeto** da classe `LoginPage`, com o que **essa classe** tem:
+os locators (`campo_usuario`, `botao_login`...) e os métodos (`abrir`, `fazer_login`).
+
+| O que ler | Onde |
+|---|---|
+| Classes (o `self`, o `__init__`, os métodos) **[PT]** | https://docs.python.org/pt-br/3/tutorial/classes.html |
+| Módulos e pacotes **[PT]** | https://docs.python.org/pt-br/3/tutorial/modules.html |
+| Convenções de nomes do PEP 8 **[EN]** | https://peps.python.org/pep-0008/#naming-conventions |
+| Fixtures do pytest **[EN]** | https://docs.pytest.org/en/stable/how-to/fixtures.html |

@@ -14,17 +14,17 @@ scenarios("login/login.feature")
 
 
 @given("que estou na página de login")
-def abrir_pagina_de_login(page: Page):
-    LoginPage(page).abrir()
+def abrir_pagina_de_login(login_page: LoginPage):
+    login_page.abrir()
 
 
 @when(parsers.parse("faço login com o usuário {chave}"))
-def fazer_login(page: Page, chave: str):
+def fazer_login(login_page: LoginPage, chave: str):
     usuario = USUARIOS[chave]
-    LoginPage(page).fazer_login(usuario["username"], usuario["senha"])
+    login_page.fazer_login(usuario["username"], usuario["senha"])
 
 
 @then("devo ver a lista de produtos")
-def ver_lista_de_produtos(page: Page):
+def ver_lista_de_produtos(page: Page, produtos_page: ProdutosPage):
     expect(page).to_have_url(re.compile(r"/inventory\.html$"))
-    expect(ProdutosPage(page).titulo).to_have_text("Products")
+    expect(produtos_page.titulo).to_have_text("Products")
