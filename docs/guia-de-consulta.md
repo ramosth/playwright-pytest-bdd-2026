@@ -20,6 +20,7 @@ O guia cresce a cada etapa do projeto.
 9. [Glossário](#9-glossário)
 10. [Onde aprender: documentação por assunto](#10-onde-aprender-documentação-por-assunto)
 11. [Formatação do código Python (Ruff)](#11-formatação-do-código-python-ruff)
+12. [Locators: como encontrar elementos na página](#12-locators-como-encontrar-elementos-na-página)
 
 ---
 
@@ -601,3 +602,95 @@ python -m ruff check tests
 |---|---|
 | PEP 8, o guia de estilo do Python **[EN]** | https://peps.python.org/pep-0008/ |
 | Formatador do Ruff **[EN]** | https://docs.astral.sh/ruff/formatter/ |
+
+---
+
+## 12. Locators: como encontrar elementos na página
+
+**O que é:** um *locator* é a "receita" para o Playwright encontrar um elemento. Ele não procura na hora em que é criado:
+procura quando você usa (`.click()`, `.fill()`, `expect(...)`), e **espera** o elemento aparecer.
+
+### A regra do projeto (decidida na etapa 5.2)
+
+| Ordem | Quando | Como |
+|---|---|---|
+| 1 | o elemento tem `data-test` | `page.locator('[data-test="login-button"]')` |
+| 2 | não tem `data-test` | `get_by_role`, `get_by_placeholder`, `get_by_label`, `get_by_text` |
+| 3 | o locator encontra **vários** elementos | limitar a busca a um pedaço da página (`filter`, ver abaixo) |
+| 4 | nada disso funciona | CSS ou XPath combinando atributos |
+
+**Sobre o `get_by_test_id`:** ele procura, por padrão, o atributo **`data-testid`**. O Sauce Demo usa **`data-test`** (sem o "id"),
+por isso `page.get_by_test_id("login-button")` **não encontra nada** sem configuração. No Inspector (aba *Locator*) use sempre
+`locator('[data-test="..."]')`.
+
+### Os locators prontos do Playwright (os mais usados)
+
+| Locator | Encontra pelo... | Exemplo no Sauce Demo |
+|---|---|---|
+| `page.get_by_role("button", name="Login")` | papel do elemento (botão, link, caixa de texto...) + o nome que o usuário vê | botão Login |
+| `page.get_by_placeholder("Username")` | texto de dica dentro do campo | campo de usuário |
+| `page.get_by_label("...")` | rótulo (`<label>`) associado ao campo | (o Sauce Demo não usa rótulos) |
+| `page.get_by_text("Products")` | texto visível | título da página |
+| `page.get_by_alt_text("...")` | texto alternativo de imagens | imagem de um produto |
+| `page.get_by_test_id("...")` | atributo de teste (padrão: `data-testid`) | ver o aviso acima |
+| `page.locator("...")` | **CSS** ou **XPath** (tudo o que se vê no F12) | ver as tabelas abaixo |
+
+### CSS: o básico e as combinações
+
+| Quero... | CSS | Exemplo |
+|---|---|---|
+| pelo **id** | `#id` | `page.locator("#user-name")` |
+| pela **classe** | `.classe` | `page.locator(".inventory_item")` |
+| por **qualquer atributo** | `[atributo="valor"]` | `page.locator('[name="user-name"]')` |
+| **tag + id** | `tag#id` | `page.locator("input#user-name")` |
+| **duas classes** no mesmo elemento | `.classe1.classe2` (sem espaço) | `page.locator(".submit-button.btn_action")` |
+| **tag + atributo** | `tag[atributo="valor"]` | `page.locator('input[type="submit"]')` |
+| **dois atributos** no mesmo elemento | `[a="x"][b="y"]` (sem espaço) | `page.locator('[type="submit"][value="Login"]')` |
+| **classe + atributo** | `.classe[atributo="valor"]` | `page.locator('.form_input[name="password"]')` |
+| atributo que **contém** um texto | `[atributo*="pedaço"]` | `page.locator('[class*="btn_inventory"]')` |
+| atributo que **começa** com | `[atributo^="início"]` | `page.locator('[data-test^="add-to-cart"]')` (todos os "Add to cart") |
+| atributo que **termina** com | `[atributo$="fim"]` | `page.locator('[data-test$="backpack"]')` |
+| elemento **dentro** de outro (qualquer nível) | `pai filho` (com espaço) | `page.locator('.inventory_item .inventory_item_price')` |
+| **filho direto** | `pai > filho` | `page.locator('.inventory_list > div')` |
+
+**Atenção ao espaço:** `.a.b` (sem espaço) = **um** elemento com as duas classes. `.a .b` (com espaço) = elemento `.b` **dentro** de um `.a`.
+
+### XPath: as combinações mais comuns
+
+O Playwright reconhece que é XPath quando o texto começa com `//`.
+
+| Quero... | XPath |
+|---|---|
+| dois atributos | `page.locator("//input[@type='submit' and @value='Login']")` |
+| um atributo **ou** outro | `page.locator("//input[@id='user-name' or @name='user-name']")` |
+| classe que **contém** | `page.locator("//button[contains(@class, 'btn_inventory')]")` |
+| pelo texto exato | `page.locator("//div[text()='Sauce Labs Backpack']")` |
+| texto que contém | `page.locator("//div[contains(text(), 'Backpack')]")` |
+| subir até um "pai" e descer de novo | `page.locator("//div[text()='Sauce Labs Backpack']/ancestor::div[@data-test='inventory-item']//button")` |
+
+### O jeito Playwright de "subir e descer": `filter`
+
+Em vez de subir com `ancestor`/`parent` no XPath, o Playwright faz **de fora para dentro**: acha o bloco certo e procura dentro dele.
+
+```python
+# Dos 6 cartões de produto, fica com o que TEM o texto "Sauce Labs Backpack" e, dentro dele, pega o preço
+cartao = page.locator('[data-test="inventory-item"]').filter(has_text="Sauce Labs Backpack")
+preco = cartao.locator('[data-test="inventory-item-price"]')
+```
+
+| Recurso | Para quê | Exemplo |
+|---|---|---|
+| `.filter(has_text="...")` | fica só com os que **contêm** aquele texto | cartão do produto pelo nome |
+| `.filter(has=outro_locator)` | fica só com os que **contêm** aquele elemento | cartão que tem um botão "Remove" |
+| `locator1.locator(...)` | procura **dentro** de outro locator | preço dentro do cartão |
+| `.first` / `.last` | o primeiro / o último | `page.locator(".inventory_item").first` |
+| `.nth(2)` | o terceiro (a contagem começa em 0) | `page.locator(".inventory_item").nth(2)` |
+| `locator1.and_(locator2)` | elemento que atende **os dois** locators ao mesmo tempo | `page.get_by_role("button").and_(page.locator(".btn_action"))` |
+
+Prefira `filter` a `.nth()`: se a ordem dos itens mudar, o `.nth()` pega o elemento errado sem avisar.
+
+| O que ler | Onde |
+|---|---|
+| ⭐ Locators (todos os tipos, `filter`, `and_`) **[EN]** | https://playwright.dev/python/docs/locators |
+| Outros seletores (CSS, XPath, texto) **[EN]** | https://playwright.dev/python/docs/other-locators |
+| Seletores CSS, referência didática **[PT]** | https://developer.mozilla.org/pt-BR/docs/Web/CSS/CSS_selectors |
