@@ -315,6 +315,11 @@ O mesmo vale para o `-m`.
 - `or` = "um **ou** outro": junta testes.
 - `and` = "os dois **ao mesmo tempo**": o nome precisa conter os dois textos. `-k "US01-CA01 and US01-CA02a"` não roda nada,
   porque nenhum teste se chama as duas coisas.
+- **O nome do teste muda conforme o tipo de cenário** (confira sempre com `python -m pytest --collect-only -q`):
+  - `Cenário: US01-CA03 - Usuário bloqueado` vira `test_us01ca03__usuário_bloqueado`: o id fica **sem hífen**,
+    então o filtro é `-k "us01ca03"`;
+  - `Esquema do Cenário: <id> - ...` vira `test_id__...[US01-CA01-STANDARD]`: o id aparece **com hífen**, entre colchetes,
+    então o filtro é `-k "US01-CA01"`.
 - O `-k` procura o texto **dentro** do nome (por isso `US01-CA02` pega o CA02a, CA02b, CA02c e CA02d)
   e não diferencia maiúsculas de minúsculas (`us01-ca01` também funciona).
 

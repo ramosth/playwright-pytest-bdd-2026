@@ -4,6 +4,9 @@ O pytest carrega este arquivo sozinho (o nome conftest.py é obrigatório).
 Tudo o que estiver aqui pode ser usado em qualquer arquivo dentro de tests/, sem import.
 """
 
+from datetime import datetime
+from pathlib import Path
+
 import pytest
 from playwright.sync_api import Page, expect
 from pytest_bdd import given, parsers
@@ -34,3 +37,43 @@ def estar_logado(login_page: LoginPage, produtos_page: ProdutosPage, chave: str)
     login_page.abrir()
     login_page.fazer_login(usuario["username"], usuario["senha"])
     expect(produtos_page.titulo).to_have_text("Products")
+
+
+# ---------- Evidências: print do estado final de todo cenário ----------
+# As funções "pytest_bdd_..." são hooks: o pytest-bdd chama cada uma sozinho, no momento certo.
+
+PASTA_EVIDENCIAS = Path(__file__).parents[1] / "evidencias"
+
+
+def salvar_evidencia(page: Page, scenario, status: str):
+    id_cenario = scenario.name.split(" - ")[0]
+
+    # Apaga as evidências antigas DESTE cenário (em PASSED e em FAILED)
+    for arquivo_antigo in PASTA_EVIDENCIAS.glob(f"*/{id_cenario}_*.png"):
+        arquivo_antigo.unlink()
+
+    data_hora = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    caminho = PASTA_EVIDENCIAS / status / f"{id_cenario}_{data_hora}.png"
+    page.screenshot(path=caminho, full_page=True)
+
+
+def pytest_bdd_before_scenario(request):
+    # Antes do cenário: começa como "passou"
+    request.node.status_cenario = "PASSED"
+
+
+def pytest_bdd_step_error(request):
+    # Um passo deu erro (ex.: o expect não bateu)
+    request.node.status_cenario = "FAILED"
+
+
+def pytest_bdd_step_func_lookup_error(request):
+    # Um passo do .feature não tem função Python
+    request.node.status_cenario = "FAILED"
+
+
+def pytest_bdd_after_scenario(request, scenario):
+    # Depois do cenário (passando ou falhando): tira o print e guarda na pasta do status
+    salvar_evidencia(
+        request.getfixturevalue("page"), scenario, request.node.status_cenario
+    )
