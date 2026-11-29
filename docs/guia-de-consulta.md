@@ -22,6 +22,7 @@ O guia cresce a cada etapa do projeto.
 11. [Formatação do código Python (Ruff)](#11-formatação-do-código-python-ruff)
 12. [Locators: como encontrar elementos na página](#12-locators-como-encontrar-elementos-na-página)
 13. [Nomes no Python: arquivo, classe, fixture e tipos](#13-nomes-no-python-arquivo-classe-fixture-e-tipos)
+14. [Evidências: o que é guardado, onde e por quanto tempo](#14-evidências-o-que-é-guardado-onde-e-por-quanto-tempo)
 
 ---
 
@@ -816,3 +817,62 @@ os locators (`campo_usuario`, `botao_login`...) e os métodos (`abrir`, `fazer_l
 | Módulos e pacotes **[PT]** | https://docs.python.org/pt-br/3/tutorial/modules.html |
 | Convenções de nomes do PEP 8 **[EN]** | https://peps.python.org/pep-0008/#naming-conventions |
 | Fixtures do pytest **[EN]** | https://docs.pytest.org/en/stable/how-to/fixtures.html |
+
+---
+
+## 14. Evidências: o que é guardado, onde e por quanto tempo
+
+| Tipo | Pasta | O que tem | Quando é gerado | O que fica guardado |
+|---|---|---|---|---|
+| **1. Investigação** | `test-results/` | foto (`test-failed-1.png`), vídeo (`video.webm`) e trace (`trace.zip`) | só nos cenários que **falharam** | só a **última execução**: a pasta é apagada no início de cada execução |
+| **2. Execução** | `evidencias/PASSED/` e `evidencias/FAILED/` | print da página inteira no fim do cenário: `<ID>_<AAAA-MM-DD_HH-MM-SS>.png` | em **todo** cenário, passando ou falhando | o **mais recente de cada cenário**: rodar um cenário apaga só os prints antigos **dele** |
+| **3. Registro** | ferramenta de gestão (Jira, Azure...) | evidência ligada a cada cenário pelo ID | pela esteira, depois da execução | o histórico, para sempre (**etapa 19**) |
+
+As pastas `test-results/` e `evidencias/` **não vão para o Git** (`.gitignore`). Nas esteiras, elas viram **artefatos** de cada execução.
+
+### Como funciona
+
+- **Tipo 1:** opções do pytest-playwright no `addopts` do `pytest.ini`: `--screenshot only-on-failure`, `--video retain-on-failure`,
+  `--tracing retain-on-failure` ("grava sempre, guarda só se falhar").
+- **Tipo 2:** hooks do pytest-bdd no `tests/conftest.py`: `pytest_bdd_before_scenario` marca o cenário como `PASSED`;
+  `pytest_bdd_step_error` e `pytest_bdd_step_func_lookup_error` trocam para `FAILED`; `pytest_bdd_after_scenario`
+  (chamado sempre, passando ou falhando) tira o print e salva na pasta do status. O ID vem do nome do cenário (o texto antes do " - ").
+
+### Comandos
+
+| Objetivo | Comando completo |
+|---|---|
+| Abrir o trace de uma falha | `python -m playwright show-trace test-results\<nome-da-pasta>\trace.zip` |
+
+Dica: digite `python -m playwright show-trace test-results\` e use **Tab** (próxima opção), **Shift+Tab** (anterior)
+ou **Ctrl+Espaço** (lista todas); depois digite `t` e **Tab** para completar o `trace.zip`.
+Sem o `trace.zip` no fim, o Trace Viewer abre com o erro `Could not load trace from ... traces.dir`.
+
+### O que tem no Trace Viewer
+
+| Parte | Para quê |
+|---|---|
+| Linha do tempo (em cima) | o tempo de cada ação; clique para ir até ela |
+| *Actions* (esquerda) | a lista de ações (`goto`, `fill`, `click`, `expect`) |
+| *Before* / *After* | a tela antes e depois de cada ação |
+| *Locator* | testar um locator naquela tela |
+| *Call* / *Log* / *Errors* | detalhes da ação, o que o Playwright esperou, o erro |
+| *Console* | mensagens do **próprio site** (as do F12); erros de JavaScript aparecem aqui |
+| *Network* | as chamadas que a página fez ao servidor |
+| *Source* | o código do teste, na linha da ação |
+| *Attachments* | arquivos ligados ao teste (ex.: downloads) |
+
+### Próximos passos (no roteiro)
+
+- **5.6:** relatório com data e hora no nome, e os arquivos de resultado `junit.xml` e `cucumber.json`
+  (o formato que o Azure, o Jenkins e o Actions leem, e o que o Xray importa).
+- **Etapas 15 e 16:** `test-results/`, `evidencias/` e o relatório guardados como artefatos de cada execução da esteira.
+- **Etapa 19 (extra):** integração com o Jira: comentar a evidência em cada cenário pelo ID, via API.
+
+| O que ler | Onde |
+|---|---|
+| ⭐ Trace Viewer **[EN]** | https://playwright.dev/python/docs/trace-viewer-intro |
+| Opções de screenshot, vídeo e trace do plugin do pytest **[EN]** | https://playwright.dev/python/docs/test-runners |
+| Hooks do pytest-bdd **[EN]** | https://pytest-bdd.readthedocs.io/en/stable/#hooks |
+| `datetime` e os códigos de formatação (`%Y`, `%m`...) **[PT]** | https://docs.python.org/pt-br/3/library/datetime.html#strftime-and-strptime-format-codes |
+| `pathlib`: `glob` e `unlink` **[PT]** | https://docs.python.org/pt-br/3/library/pathlib.html |
