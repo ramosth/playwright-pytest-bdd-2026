@@ -8,6 +8,7 @@ import base64
 from datetime import datetime
 from pathlib import Path
 
+import allure
 import pytest
 import pytest_html
 from playwright.sync_api import Page, expect
@@ -84,6 +85,9 @@ def pytest_bdd_after_scenario(request, scenario):
     # Coloca o print dentro do relatório HTML (pytest-html)
     imagem_em_texto = base64.b64encode(imagem).decode()
     request.getfixturevalue("extras").append(pytest_html.extras.png(imagem_em_texto))
+
+    # Coloca o print dentro do relatório Allure
+    allure.attach(imagem, name="Evidência", attachment_type=allure.attachment_type.PNG)
 
 
 # ---------- Relatório HTML: data e hora no nome do arquivo ----------

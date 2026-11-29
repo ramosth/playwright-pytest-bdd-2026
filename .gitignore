@@ -12,6 +12,8 @@ __pycache__/
 /logs/
 test-results/
 /evidencias/
+/allure-results/
+/allure-report/
 
 # Configuracao local e segredos
 .env
