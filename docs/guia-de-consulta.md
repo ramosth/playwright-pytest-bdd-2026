@@ -23,6 +23,7 @@ O guia cresce a cada etapa do projeto.
 12. [Locators: como encontrar elementos na página](#12-locators-como-encontrar-elementos-na-página)
 13. [Nomes no Python: arquivo, classe, fixture e tipos](#13-nomes-no-python-arquivo-classe-fixture-e-tipos)
 14. [Evidências: o que é guardado, onde e por quanto tempo](#14-evidências-o-que-é-guardado-onde-e-por-quanto-tempo)
+15. [Relatórios: pytest-html, Allure e arquivos de resultado](#15-relatórios-pytest-html-allure-e-arquivos-de-resultado)
 
 ---
 
@@ -864,8 +865,7 @@ Sem o `trace.zip` no fim, o Trace Viewer abre com o erro `Could not load trace f
 
 ### Próximos passos (no roteiro)
 
-- **5.6:** relatório com data e hora no nome, e os arquivos de resultado `junit.xml` e `cucumber.json`
-  (o formato que o Azure, o Jenkins e o Actions leem, e o que o Xray importa).
+- **5.6 (feito):** relatórios e arquivos de resultado: ver a seção 15.
 - **Etapas 15 e 16:** `test-results/`, `evidencias/` e o relatório guardados como artefatos de cada execução da esteira.
 - **Etapa 19 (extra):** integração com o Jira: comentar a evidência em cada cenário pelo ID, via API.
 
@@ -876,3 +876,131 @@ Sem o `trace.zip` no fim, o Trace Viewer abre com o erro `Could not load trace f
 | Hooks do pytest-bdd **[EN]** | https://pytest-bdd.readthedocs.io/en/stable/#hooks |
 | `datetime` e os códigos de formatação (`%Y`, `%m`...) **[PT]** | https://docs.python.org/pt-br/3/library/datetime.html#strftime-and-strptime-format-codes |
 | `pathlib`: `glob` e `unlink` **[PT]** | https://docs.python.org/pt-br/3/library/pathlib.html |
+
+---
+
+## 15. Relatórios: pytest-html, Allure e arquivos de resultado
+
+O projeto gera **dois relatórios para pessoas** e **dois arquivos para ferramentas**, todos na mesma execução
+(opções no `addopts` do `pytest.ini`).
+
+| Saída | Para quem | Onde | Formato |
+|---|---|---|---|
+| **pytest-html** | pessoas (e-mail, anexo) | `reports/relatorio_<AAAA-MM-DD_HH-MM-SS>.html` | **um arquivo só**, com os prints dentro |
+| **Allure** | pessoas (análise detalhada, passo a passo) | `allure-results/` (matéria-prima) → `allure-report/` (o site) | uma pasta (site) |
+| **junit.xml** | ferramentas: Azure DevOps, Jenkins, GitHub Actions | `reports/junit.xml` | formato JUnit |
+| **cucumber.json** | ferramentas: Xray (Jira) | `reports/cucumber.json` | formato Cucumber JSON |
+
+### pytest-html
+
+- Gerado sozinho em toda execução, com a data e a hora no nome (o `pytest_configure` do `conftest.py` troca o nome).
+- Para abrir o mais recente:
+
+```powershell
+Start-Process (Get-ChildItem reports\*.html | Sort-Object LastWriteTime | Select-Object -Last 1)
+```
+
+- O print do fim de cada cenário entra pelo `conftest.py` (fixture `extras` do pytest-html, imagem em base64).
+- Nos cenários que falham, o **pytest-playwright** anexa sozinho a foto da falha, o vídeo e o link do trace.
+  O vídeo **não toca dentro do relatório** (testado no VS Code, no Chrome e no Opera): o HTML só aponta para o `.webm`
+  da `test-results/`. Para ver o vídeo, abra o arquivo direto na pasta `test-results/`. Atenção: como a `test-results/`
+  é apagada a cada execução, os links de vídeo e trace dos relatórios **antigos** deixam de funcionar.
+
+**Quem cria cada arquivo, e quando** (tudo acontece no `python -m pytest`; os comandos `allure` não criam nenhum deles):
+
+| Momento | O que acontece |
+|---|---|
+| durante a execução, a cada cenário que termina | o pytest anota o resultado (passou/falhou, tempo, erro); o adaptador do Allure grava um arquivo por cenário em `allure-results/` |
+| no fim da execução (depois do último cenário) | cada plugin escreve o seu arquivo a partir das anotações: o próprio pytest escreve o `junit.xml`, o pytest-bdd escreve o `cucumber.json` e o pytest-html escreve o `relatorio_*.html` |
+| depois, se você quiser | `allure serve` / `allure generate` **leem** a `allure-results/` e montam o site |
+
+O `junit.xml` e o `cucumber.json` têm nome fixo: **cada execução sobrescreve** os da anterior.
+
+### Allure
+
+São duas peças: o **adaptador** Python (`allure-pytest-bdd`, no `requirements.txt`), que grava os resultados durante a execução,
+e o **gerador** (`allure`, programa à parte), que transforma os resultados em relatório.
+
+Instalar o gerador (uma vez por PC; precisa de Java 8 ou superior):
+
+```powershell
+npm install -g allure-commandline
+allure --version
+```
+
+| Objetivo | Comando completo |
+|---|---|
+| Ver rápido (relatório temporário, sem histórico) | `allure serve allure-results` |
+| Gerar o relatório numa pasta fixa | `allure generate allure-results -o allure-report --clean` |
+| Abrir um relatório já gerado | `allure open allure-report` |
+
+`serve` e `open` deixam o terminal "preso" enquanto o relatório está aberto: **Ctrl+C** para liberar.
+
+**Relatório com histórico** (rodar a sequência inteira toda vez):
+
+```powershell
+python -m pytest
+if (Test-Path allure-report\history) { Copy-Item -Recurse allure-report\history allure-results\ }
+allure generate allure-results -o allure-report --clean
+allure open allure-report
+```
+
+O que cada linha apaga e guarda:
+
+| Passo | `allure-results/` | `allure-report/` |
+|---|---|---|
+| 1. `python -m pytest` (com `--clean-alluredir`) | **apagada** e preenchida com a execução atual | não muda (ainda é o relatório anterior, com o histórico) |
+| 2. `Copy-Item ...` | recebe a pasta `history` **do relatório anterior** (de `allure-report` **para** `allure-results`) | não muda |
+| 3. `allure generate ... --clean` | não muda | **apagada** e gerada de novo: execução atual + histórico anterior |
+
+As duas pastas se limpam sozinhas: não precisa apagar nada à mão. O histórico também tem limite: o Allure 2 guarda os dados
+dos **20 relatórios mais recentes** (até 20 colunas em cada gráfico). **Não apague a `allure-report/`** se quiser manter o histórico:
+sem ela, o histórico começa do zero.
+
+**Onde a execução atual aparece:** nas abas principais (visão geral, suítes, gráficos) e como o **último ponto** do gráfico de tendência.
+A aba **Histórico** de um cenário lista as execuções **anteriores** (a atual é a que está na tela).
+
+**Status no Allure:**
+
+| Status | Cor | Significa |
+|---|---|---|
+| **Passed** | verde | passou |
+| **Failed** | vermelho | uma verificação (`expect`) não bateu: possível **bug do sistema** |
+| **Broken** | amarelo | o teste quebrou por outro motivo (passo inexistente, erro no código): problema **do teste** |
+| **Skipped** | cinza | não executado (ex.: os passos depois de um passo que quebrou) |
+
+As abas **Histórico** e **Tentativas** de um cenário só têm conteúdo quando há relatórios anteriores (histórico)
+ou quando o teste é executado de novo automaticamente após falhar (tentativas).
+
+### O que se acumula e o que se limpa sozinho
+
+| Pasta | Comportamento | Precisa limpar à mão? |
+|---|---|---|
+| `test-results/` | apagada no início de cada execução | não |
+| `evidencias/` | um print por cenário (o mais recente) | não |
+| `allure-results/` | apagada no início de cada execução | não |
+| `allure-report/` | apagada e gerada de novo a cada `allure generate --clean` | não (e não apague, se quiser o histórico) |
+| `reports/relatorio_*.html` | **um arquivo novo por execução: acumula** | só se quiser liberar espaço |
+
+Para apagar os relatórios HTML antigos:
+
+```powershell
+Remove-Item reports\relatorio_*.html
+```
+
+Todas essas pastas estão no `.gitignore`: nada disso vai para o GitHub.
+
+### Outros comandos úteis
+
+| Objetivo | Comando completo |
+|---|---|
+| Listar as fixtures que um arquivo de teste enxerga (com o arquivo de origem) | `python -m pytest --fixtures tests/step_defs/test_login.py` |
+
+| O que ler | Onde |
+|---|---|
+| ⭐ pytest-html (opções, `extras`) **[EN]** | https://pytest-html.readthedocs.io/en/latest/ |
+| ⭐ Allure com pytest-bdd **[EN]** | https://allurereport.org/docs/pytestbdd/ |
+| Instalar o Allure Report **[EN]** | https://allurereport.org/docs/v2/install/ |
+| Histórico e tendências do Allure **[EN]** | https://allurereport.org/docs/history-and-retries/ |
+| JUnit XML no pytest (`--junitxml`) **[EN]** | https://docs.pytest.org/en/stable/how-to/output.html#creating-junitxml-format-files |
+| `base64` **[PT]** | https://docs.python.org/pt-br/3/library/base64.html |

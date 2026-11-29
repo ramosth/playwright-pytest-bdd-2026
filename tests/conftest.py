@@ -90,10 +90,15 @@ def pytest_bdd_after_scenario(request, scenario):
     allure.attach(imagem, name="Evidência", attachment_type=allure.attachment_type.PNG)
 
 
-# ---------- Relatório HTML: data e hora no nome do arquivo ----------
+# ---------- Relatórios: pasta reports/ e data e hora no nome do HTML ----------
+
+PASTA_RELATORIOS = Path(__file__).parents[1] / "reports"
 
 
 def pytest_configure(config):
+    # Cria a pasta reports/ antes de tudo: o cucumber.json não cria a pasta sozinho
+    PASTA_RELATORIOS.mkdir(exist_ok=True)
+
     # Só muda o nome se a execução pediu o relatório (opção --html)
     if config.option.htmlpath:
         data_hora = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
