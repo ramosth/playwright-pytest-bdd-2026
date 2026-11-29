@@ -4,10 +4,12 @@ O pytest carrega este arquivo sozinho (o nome conftest.py é obrigatório).
 Tudo o que estiver aqui pode ser usado em qualquer arquivo dentro de tests/, sem import.
 """
 
+import base64
 from datetime import datetime
 from pathlib import Path
 
 import pytest
+import pytest_html
 from playwright.sync_api import Page, expect
 from pytest_bdd import given, parsers
 
@@ -54,7 +56,8 @@ def salvar_evidencia(page: Page, scenario, status: str):
 
     data_hora = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     caminho = PASTA_EVIDENCIAS / status / f"{id_cenario}_{data_hora}.png"
-    page.screenshot(path=caminho, full_page=True)
+    imagem = page.screenshot(path=caminho, full_page=True)
+    return imagem
 
 
 def pytest_bdd_before_scenario(request):
@@ -74,6 +77,20 @@ def pytest_bdd_step_func_lookup_error(request):
 
 def pytest_bdd_after_scenario(request, scenario):
     # Depois do cenário (passando ou falhando): tira o print e guarda na pasta do status
-    salvar_evidencia(
+    imagem = salvar_evidencia(
         request.getfixturevalue("page"), scenario, request.node.status_cenario
     )
+
+    # Coloca o print dentro do relatório HTML (pytest-html)
+    imagem_em_texto = base64.b64encode(imagem).decode()
+    request.getfixturevalue("extras").append(pytest_html.extras.png(imagem_em_texto))
+
+
+# ---------- Relatório HTML: data e hora no nome do arquivo ----------
+
+
+def pytest_configure(config):
+    # Só muda o nome se a execução pediu o relatório (opção --html)
+    if config.option.htmlpath:
+        data_hora = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+        config.option.htmlpath = f"reports/relatorio_{data_hora}.html"
