@@ -10,7 +10,7 @@
     ],
     "cucumberautocomplete.syncfeatures": "tests/features/**/*.feature",
     "cucumberautocomplete.strictGherkinCompletion": false,
-    "cucumberautocomplete.gherkinDefinitionPart": "@(given|when|then)\\((?:parsers\\.(?:parse|re)\\()?",
+    "cucumberautocomplete.gherkinDefinitionPart": "@(given|when|then)\\((?:parsers\\.(?:parse|re)\\()?r?",
     "cucumberautocomplete.customParameters": [
         {
             "parameter": "{chave}",
@@ -19,6 +19,10 @@
         {
             "parameter": "{mensagem}",
             "value": "[^\"]*"
+        },
+        {
+            "parameter": "(?P<",
+            "value": "(?<"
         }
     ],
     "cucumberautocomplete.formatConfOverride": {

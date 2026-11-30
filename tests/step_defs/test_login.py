@@ -43,3 +43,8 @@ def ver_mensagem_de_erro(login_page: LoginPage, mensagem: str):
 @then("devo continuar na página de login")
 def continuar_na_pagina_de_login(login_page: LoginPage):
     expect(login_page.botao_login).to_be_visible()
+
+
+@when(parsers.re(r'digito o usuário "(?P<usuario>[^"]*)" e a senha "(?P<senha>[^"]*)" e clico em Login'))  # fmt: skip
+def digitar_usuario_e_senha(login_page: LoginPage, usuario: str, senha: str):
+    login_page.fazer_login(usuario, senha)

@@ -33,6 +33,7 @@ O guia cresce a cada etapa do projeto.
 16. [Passo e ação: o que vai no step_defs e o que vai no Page Object](#16-passo-e-ação-o-que-vai-no-step_defs-e-o-que-vai-no-page-object)
 17. [VS Code: ensinar os parâmetros dos passos (customParameters)](#17-vs-code-ensinar-os-parâmetros-dos-passos-customparameters)
 18. [Asserções: as conferências do Playwright (expect)](#18-asserções-as-conferências-do-playwright-expect)
+19. [Parâmetros nos passos: parsers.parse e parsers.re](#19-parâmetros-nos-passos-parsersparse-e-parsersre)
 
 ---
 
@@ -370,9 +371,21 @@ Tudo o que está nele vale para **toda** execução, sem precisar repetir no com
 | `testpaths = tests` | onde procurar os testes |
 | `bdd_features_base_dir = tests/features` | a partir de onde o `scenarios()` procura os `.feature` |
 | `base_url = https://www.saucedemo.com` | endereço do site: `page.goto("/")` abre a página inicial |
+| `disable_test_id_escaping_and_forfeit_all_rights_to_community_support = True` | mostra os **acentos** dos Exemplos no nome do teste (veja abaixo) |
 | `addopts = --strict-markers -ra` | opções sempre ligadas: tag desconhecida vira erro; resumo do que não passou no fim |
 | `markers = ...` | lista das tags válidas, com descrição |
 | `filterwarnings = ...` | avisos que podem ser ignorados (cada um com o motivo comentado) |
+
+**Os acentos no nome do teste (etapa 6.2).** Num Esquema, a parte do nome **entre colchetes** são os valores
+de uma linha da tabela de Exemplos. Por padrão, o pytest troca ali todo caractere fora do inglês básico por um código:
+`Usuário` aparece como `Usu\xe1rio` (`\xe1` = `á`, `\xfa` = `ú`). Não é erro: ele faz isso porque alguns terminais
+e plugins se perdem com acento. A parte **antes** dos colchetes (o nome da função) nunca é trocada.
+
+A opção de nome assustador (`..._forfeit_all_rights_to_community_support` = "abrir mão do suporte da comunidade")
+desliga essa troca. Os autores escolheram o nome para ninguém ligar sem pensar. Aqui pode, porque:
+o projeto é em português, usamos `PYTHONUTF8=1` (também nas esteiras), e os arquivos de resultado
+(`junit.xml`, `cucumber.json`, Allure, prints) já usam o nome do cenário com acento. O pior caso é **cosmético**
+(um console mal configurado mostrando um caractere estranho no log), nunca um teste quebrado.
 
 ---
 
@@ -476,6 +489,9 @@ No `git status`, `ahead 1` quer dizer: 1 commit feito no seu PC que ainda não f
 | Ao salvar um `.feature` no VS Code, a indentação fica bagunçada | o formatador da extensão de Gherkin não conhece as palavras em português | o projeto tem `.vscode/settings.json` com `formatConfOverride` (Funcionalidade, Cenário, Dado...); para desfazer o estrago: `git restore caminho/do/arquivo.feature` |
 | Passo do `.feature` com **sublinhado amarelo** e a mensagem `Was unable to find step for "..."` | a extensão de Gherkin não achou função Python para esse passo (o mesmo aviso do `StepDefinitionNotFoundError`, só que no editor, antes de rodar) | se o passo ainda não foi implementado, é o aviso certo; se já existe, conferir o `.vscode/settings.json` (`gherkinDefinitionPart` e `customParameters`) e recarregar o VS Code (`Ctrl+Shift+P` → *Reload Window*) |
 | `fixture 'pagina' not found` | um parâmetro de função tem nome que não corresponde a nenhuma fixture | usar o nome exato da fixture (ex.: `page`) |
+| `StepDefinitionNotFoundError` com **aspas vazias** na frase: `When "digito o usuário "" e a senha "" ..."` | o passo existe, mas foi escrito com `parsers.parse`, e o `{usuario}` do parse exige **pelo menos um caractere** | usar `parsers.re` com `[^"]*` (seção 19) |
+| Sublinhado amarelo num passo escrito com `parsers.re(r'...(?P<nome>...)...')`, mesmo com a função existindo | a extensão do VS Code não esperava o `r` antes das aspas e, por rodar em JavaScript, não entende o `(?P<` do Python | `r?` no fim do `gherkinDefinitionPart` e o item `(?P<` → `(?<` no `customParameters` (seção 17) |
+| Nome do teste com `\xe1`, `\xfa` no lugar de `á`, `ú` (só dentro dos `[ ]`) | o pytest troca os acentos dos valores dos Exemplos por códigos | opção `disable_test_id_escaping...` no `pytest.ini` (seção 4) |
 
 ---
 
@@ -1133,9 +1149,26 @@ escrito como expressão regular.
         {
             "parameter": "{mensagem}",
             "value": "[^\"]*"
+        },
+        {
+            "parameter": "(?P<",
+            "value": "(?<"
         }
     ],
 ```
+
+### Os dois ajustes para o `parsers.re` (etapa 6.2)
+
+Um passo escrito com `parsers.re(r'... (?P<usuario>[^"]*) ...')` ficava com sublinhado amarelo por dois motivos:
+
+1. **O `r` antes das aspas.** A extensão esperava as aspas logo depois do `parsers.re(`. Solução: no
+   `gherkinDefinitionPart`, um `r?` no fim ("pode ter um `r` aqui, ou não"):
+   `"@(given|when|then)\\((?:parsers\\.(?:parse|re)\\()?r?"`
+2. **O `(?P<nome>`.** É o jeito do **Python** de dar nome a um grupo. A extensão roda em **JavaScript**, que escreve
+   `(?<nome>`, sem o `P`, e dá erro com o `(?P<`. Solução: o item `"(?P<"` → `"(?<"` no `customParameters`,
+   que troca um pelo outro antes de a extensão ler o passo.
+
+O `customParameters` não serve só para `{nome}`: ele troca **qualquer pedaço de texto** do passo antes de a extensão comparar.
 
 ### Por que o `{chave}` é mais detalhado que o `{mensagem}`
 
@@ -1195,3 +1228,50 @@ Para conferir o contrário, troque o `to_` por `not_to_`: `expect(locator).not_t
 | O que ler | Onde |
 |---|---|
 | ⭐ Asserções do Playwright (lista completa) **[EN]** | https://playwright.dev/python/docs/test-assertions |
+
+---
+
+## 19. Parâmetros nos passos: parsers.parse e parsers.re
+
+Os dois servem para **recortar pedaços da frase** do cenário e entregar à função como parâmetros.
+
+| | `parsers.parse` | `parsers.re` |
+|---|---|---|
+| Como marca o pedaço | `{usuario}` | `(?P<usuario>[^"]*)` |
+| Quem decide o que aceitar | o próprio parse (**pelo menos 1 caractere**) | **você**, escrevendo a regra |
+| Aceita texto vazio? | **não** | sim, se a regra tiver `*` |
+| Quando usar | **quase sempre** (é mais fácil de ler) | quando o parse não dá conta (por exemplo, campo vazio) |
+
+### O passo do projeto (etapa 6.2)
+
+```python
+@when(parsers.re(r'digito o usuário "(?P<usuario>[^"]*)" e a senha "(?P<senha>[^"]*)" e clico em Login'))  # fmt: skip
+def digitar_usuario_e_senha(login_page: LoginPage, usuario: str, senha: str):
+    login_page.fazer_login(usuario, senha)
+```
+
+Lendo cada parte nova:
+
+- **`r'...'`** (*raw string*, texto cru): o Python deixa o texto exatamente como está escrito, sem tratar a barra `\`
+  como especial. Expressão regular usa muita barra, então a regra é **sempre** usar `r` com ela
+  (como no `re.compile(r"/inventory\.html$")`).
+- **`[^"]*`**: qualquer texto sem aspas, **inclusive vazio** (o `*` é "zero ou mais"; com `+`, "um ou mais", o vazio seria recusado).
+- **`( ... )`**: guarda o pedaço que casou.
+- **`?P<usuario>`**: dá um **nome** ao pedaço guardado. O nome tem que ser **igual** ao do parâmetro da função:
+  é assim que o pytest-bdd sabe que esse pedaço vai para o `usuario`.
+- **`# fmt: skip`**: recado para o **Ruff** não quebrar essa linha em várias ao salvar. Quebrada, a extensão do VS Code
+  não consegue ler o texto do passo e o `.feature` fica com sublinhado amarelo. Use só em decorator de passo comprido.
+
+### Por que o parse não serviu (o experimento da 6.2)
+
+Antes de procurar o passo, o pytest-bdd **troca** o `<usuario>` e o `<senha>` pelos valores da linha da tabela.
+No CA04 as células estão vazias, então a frase vira `digito o usuário "" e a senha "" e clico em Login`.
+Com `parsers.parse`, o `{usuario}` não casa com nada entre as aspas, e o resultado foi:
+CA04, CA05 e CA06 com `StepDefinitionNotFoundError`; CA07, CA08 e CA09 passando (todos têm algo nos dois campos).
+
+| O que ler | Onde |
+|---|---|
+| ⭐ Parsers do pytest-bdd (parse, re...) **[EN]** | https://pytest-bdd.readthedocs.io/en/stable/#step-arguments |
+| Expressões regulares no Python **[PT]** | https://docs.python.org/pt-br/3/howto/regex.html |
+| Strings cruas (`r'...'`) **[PT]** | https://docs.python.org/pt-br/3/reference/lexical_analysis.html#string-and-bytes-literals |
+| `# fmt: skip` no Ruff **[EN]** | https://docs.astral.sh/ruff/formatter/#format-suppression |
