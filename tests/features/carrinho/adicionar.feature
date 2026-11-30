@@ -1,4 +1,6 @@
 # language: pt
+# Objetivo: cenários da US05 (Adicionar ao carrinho), um por critério de aceite de docs/user-stories.md.
+# Atualizar quando: um critério da US05 mudar ou for criado. Atualize docs/user-stories.md ANTES.
 @carrinho
 Funcionalidade: Adicionar produtos ao carrinho
   Como cliente da Swag Labs

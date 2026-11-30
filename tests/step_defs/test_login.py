@@ -1,4 +1,9 @@
-"""Passos do login."""
+"""Passos do login.
+
+Objetivo: passos (step definitions) usados só pelo login.feature e a ligação com ele (scenarios).
+Atualizar quando: o login.feature ganhar um passo novo. Se um passo daqui passar a ser usado em outro .feature,
+  ele muda para o conftest.py.
+"""
 
 import re
 

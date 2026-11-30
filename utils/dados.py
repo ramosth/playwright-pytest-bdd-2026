@@ -1,4 +1,8 @@
-"""Dados de teste: lê os arquivos da pasta data/ uma vez só."""
+"""Dados de teste: lê os arquivos da pasta data/ uma vez só.
+
+Objetivo: lê os arquivos de data/ uma vez só e entrega os dados prontos (USUARIOS, PRODUTOS).
+Atualizar quando: entrar um arquivo novo em data/ ou uma raiz nova num YAML (COMPRADORES, no checkout).
+"""
 
 from pathlib import Path
 

@@ -1,3 +1,6 @@
+# Objetivo: catálogo do Sauce Demo, a fonte única dos dados de cada produto.
+# Atualizar quando: o site mudar o nome, o preço ou a descrição de um produto, ou entrar um produto novo.
+#
 # Catálogo do Sauce Demo: fonte única dos dados de cada produto.
 # Nos .feature, o produto é citado só pela chave (BACKPACK, BIKE_LIGHT...).
 # Se o site mudar um nome, preço ou descrição, só este arquivo muda.

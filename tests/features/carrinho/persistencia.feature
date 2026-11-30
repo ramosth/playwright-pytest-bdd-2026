@@ -1,4 +1,6 @@
 # language: pt
+# Objetivo: cenários da US07 (Persistência do carrinho), um por critério de aceite de docs/user-stories.md.
+# Atualizar quando: um critério da US07 mudar ou for criado. Atualize docs/user-stories.md ANTES.
 @carrinho
 Funcionalidade: Persistência do carrinho
   Como cliente da Swag Labs

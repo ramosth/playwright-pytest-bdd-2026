@@ -1,4 +1,6 @@
 # language: pt
+# Objetivo: cenários da US09 (Resumo do pedido), um por critério de aceite de docs/user-stories.md.
+# Atualizar quando: um critério da US09 mudar ou for criado. Atualize docs/user-stories.md ANTES.
 @checkout
 Funcionalidade: Resumo do pedido
   Como cliente da Swag Labs

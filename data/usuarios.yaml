@@ -1,3 +1,6 @@
+# Objetivo: usuários do Sauce Demo (login) e compradores (checkout), citados nos .feature pela chave.
+# Atualizar quando: o site mudar um usuário ou uma senha, ou um teste precisar de um usuário ou comprador novo.
+#
 # Usuários do Sauce Demo e compradores usados no checkout.
 # Nos .feature, citados só pela chave (STANDARD, PROBLEM, PADRAO...).
 #

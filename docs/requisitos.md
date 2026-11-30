@@ -1,3 +1,9 @@
+<!--
+Objetivo: regras de negócio do Sauce Demo (RN e OBS) que os testes cobrem.
+Atualizar quando: o comportamento do site mudar ou o escopo aumentar. É o PRIMEIRO arquivo a mudar:
+  depois vêm user-stories.md, o .feature e o código.
+-->
+
 # Requisitos: Sauce Demo (núcleo)
 
 Levantamento das regras de negócio do Sauce Demo usadas neste projeto.

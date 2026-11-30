@@ -1,3 +1,5 @@
+// Objetivo: extensões que o VS Code recomenda instalar ao abrir o projeto (@recommended).
+// Atualizar quando: o projeto passar a depender de uma extensão nova ou deixar de usar uma.
 {
     "recommendations": [
         "ms-python.python",

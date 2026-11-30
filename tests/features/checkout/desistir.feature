@@ -1,4 +1,6 @@
 # language: pt
+# Objetivo: cenários da US11 (Desistir da compra), um por critério de aceite de docs/user-stories.md.
+# Atualizar quando: um critério da US11 mudar ou for criado. Atualize docs/user-stories.md ANTES.
 @checkout
 Funcionalidade: Desistir da compra
   Como cliente da Swag Labs

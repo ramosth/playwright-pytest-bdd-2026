@@ -1,4 +1,6 @@
 # language: pt
+# Objetivo: cenários da US01 (Login), um por critério de aceite de docs/user-stories.md.
+# Atualizar quando: um critério da US01 mudar ou for criado. Atualize docs/user-stories.md ANTES.
 @login
 Funcionalidade: Login
   Como cliente da Swag Labs

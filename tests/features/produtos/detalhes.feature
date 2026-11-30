@@ -1,4 +1,6 @@
 # language: pt
+# Objetivo: cenários da US04 (Detalhes do produto), um por critério de aceite de docs/user-stories.md.
+# Atualizar quando: um critério da US04 mudar ou for criado. Atualize docs/user-stories.md ANTES.
 @produtos
 Funcionalidade: Detalhes do produto
   Como cliente da Swag Labs

@@ -1,4 +1,6 @@
 # language: pt
+# Objetivo: cenários da US02 (Lista de produtos), um por critério de aceite de docs/user-stories.md.
+# Atualizar quando: um critério da US02 mudar ou for criado. Atualize docs/user-stories.md ANTES.
 @produtos
 Funcionalidade: Lista de produtos
   Como cliente da Swag Labs

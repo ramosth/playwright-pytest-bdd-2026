@@ -1,4 +1,6 @@
 # language: pt
+# Objetivo: cenários da US03 (Ordenação), um por critério de aceite de docs/user-stories.md.
+# Atualizar quando: um critério da US03 mudar ou for criado. Atualize docs/user-stories.md ANTES.
 @produtos
 Funcionalidade: Ordenação da lista de produtos
   Como cliente da Swag Labs

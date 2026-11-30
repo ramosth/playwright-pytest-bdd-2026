@@ -1,4 +1,6 @@
 # language: pt
+# Objetivo: cenários da US06 (Remover do carrinho), um por critério de aceite de docs/user-stories.md.
+# Atualizar quando: um critério da US06 mudar ou for criado. Atualize docs/user-stories.md ANTES.
 @carrinho
 Funcionalidade: Remover produtos do carrinho
   Como cliente da Swag Labs

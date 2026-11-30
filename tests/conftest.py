@@ -1,5 +1,10 @@
 """Fixtures e passos compartilhados por todos os arquivos de teste.
 
+Objetivo: fixtures dos Page Objects, passos usados por mais de um .feature, hooks das evidências
+  e o nome do relatório com data e hora.
+Atualizar quando: criar um Page Object novo (ganha uma fixture aqui), um passo passar a ser usado em mais de
+  um .feature (sai do test_*.py e vem para cá), ou mudar algo nas evidências ou nos relatórios.
+
 O pytest carrega este arquivo sozinho (o nome conftest.py é obrigatório).
 Tudo o que estiver aqui pode ser usado em qualquer arquivo dentro de tests/, sem import.
 """

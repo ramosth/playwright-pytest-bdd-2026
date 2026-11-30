@@ -1,3 +1,7 @@
+# Objetivo: lista o que o Git NÃO deve guardar (ambiente virtual, cache, resultados de execução, segredos).
+# Atualizar quando: uma ferramenta nova passar a gerar arquivos ou pastas na execução (relatório, evidência, cache)
+#   ou surgir um arquivo com senha ou chave.
+#
 # Ambiente virtual
 .venv/
 

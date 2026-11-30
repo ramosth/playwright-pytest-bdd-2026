@@ -1,3 +1,7 @@
+# Objetivo: lista das bibliotecas do projeto, com a versão exata de cada uma.
+# Atualizar quando: instalar uma biblioteca nova (sempre com ==versão) ou atualizar uma versão de propósito,
+#   depois de rodar os testes e confirmar que nada quebrou.
+#
 # Dependências do projeto. Instalar com:
 #   python -m pip install -r requirements.txt
 # Versões fixas: todo mundo (e as esteiras) roda exatamente com as mesmas.

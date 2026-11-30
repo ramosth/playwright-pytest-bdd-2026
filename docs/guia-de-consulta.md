@@ -1,3 +1,9 @@
+<!--
+Objetivo: referência rápida para quem está começando: comandos completos, erros já vistos e o que ler.
+Atualizar quando: ao fim de cada etapa (ou subetapa), com os comandos novos, os erros que apareceram
+  e a documentação de cada assunto.
+-->
+
 # Guia de consulta
 
 Referência rápida do projeto, escrita para quem está começando do zero.
@@ -292,6 +298,7 @@ Na saída, `collected 13 items / 12 deselected / 1 selected` quer dizer: achou 1
 | **Ver** o navegador | `python -m pytest -m smoke --headed` |
 | Ver o navegador, devagar | `python -m pytest -m smoke --headed --slowmo 500` |
 | Ver as tags registradas | `python -m pytest --markers` |
+| Listar sem gerar relatórios (sem efeito colateral) | `python -m pytest --collect-only -q -o addopts=""` |
 
 O que cada opção faz:
 
@@ -306,6 +313,14 @@ O que cada opção faz:
 | `--headed` | abre a janela do navegador (o padrão é sem janela, o *headless*) |
 | `--slowmo 500` | espera 500 milissegundos entre cada ação do navegador (só para acompanhar com os olhos) |
 | `--markers` | lista as tags registradas no `pytest.ini` |
+| `-o addopts=""` | *override*: só nesta execução, trata o `addopts` do `pytest.ini` como **vazio** (veja abaixo) |
+
+**Listar sem efeito colateral (`-o addopts=""`):** o `addopts` do `pytest.ini` vale para **toda** execução do pytest,
+inclusive as que só listam (`--collect-only`, `--fixtures`, `--markers`). Por isso, mesmo sem rodar teste nenhum,
+ele cria `reports/junit.xml`, `reports/cucumber.json` e mais um `reports/relatorio_*.html` vazio.
+Para só **olhar**, sem gerar arquivo nenhum, acrescente `-o addopts=""` no fim do comando.
+Atenção: isso desliga **tudo** do `addopts`, inclusive o `--strict-markers` e os prints do Playwright,
+então use só para listar, nunca para rodar os testes de verdade.
 
 **`-m` × `-k`:** o `-m` olha as **tags**; o `-k` olha o **nome do teste**.
 Use `-k` quando quiser um cenário específico que não tem tag só dele.
@@ -995,6 +1010,7 @@ Todas essas pastas estão no `.gitignore`: nada disso vai para o GitHub.
 | Objetivo | Comando completo |
 |---|---|
 | Listar as fixtures que um arquivo de teste enxerga (com o arquivo de origem) | `python -m pytest --fixtures tests/step_defs/test_login.py` |
+| O mesmo, **sem** gerar relatórios (recomendado para só listar) | `python -m pytest --fixtures tests/step_defs/test_login.py -o addopts=""` |
 
 | O que ler | Onde |
 |---|---|

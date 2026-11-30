@@ -1,3 +1,7 @@
+// Objetivo: configurações do VS Code só deste projeto: Python da venv, ligação entre .feature e passos
+//   (extensão Cucumber), formatação do Gherkin em português e Ruff no Python.
+// Atualizar quando: um passo novo usar um parâmetro novo em parsers.parse ou parsers.re (customParameters),
+//   os passos mudarem de pasta, ou mudar alguma regra de formatação.
 {
     "python.defaultInterpreterPath": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
     "cucumberautocomplete.steps": [

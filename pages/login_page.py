@@ -1,4 +1,9 @@
-"""Página de login do Sauce Demo."""
+"""Página de login do Sauce Demo.
+
+Objetivo: Page Object da tela de login: os locators e as ações (abrir, fazer login). Sem asserções.
+Atualizar quando: a tela de login mudar (um data-test, por exemplo) ou um passo precisar de um elemento
+  ou de uma ação nova dessa tela.
+"""
 
 from playwright.sync_api import Page
 

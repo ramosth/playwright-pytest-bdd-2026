@@ -1,4 +1,6 @@
 # language: pt
+# Objetivo: cenários da US10 (Concluir a compra), um por critério de aceite de docs/user-stories.md.
+# Atualizar quando: um critério da US10 mudar ou for criado. Atualize docs/user-stories.md ANTES.
 @checkout
 Funcionalidade: Concluir a compra
   Como cliente da Swag Labs

@@ -1,3 +1,8 @@
+<!--
+Objetivo: histórias (US) e critérios de aceite (CA) com id, a ponte entre os requisitos e os .feature.
+Atualizar quando: um requisito mudar ou um critério for criado ou alterado. Sempre ANTES de mexer no .feature.
+-->
+
 # User stories: Sauce Demo (núcleo)
 
 Histórias e critérios de aceite a partir do [docs/requisitos.md](requisitos.md).

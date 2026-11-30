@@ -1,4 +1,6 @@
 # language: pt
+# Objetivo: cenários da US12 (Recibo em PDF), um por critério de aceite de docs/user-stories.md.
+# Atualizar quando: um critério da US12 mudar ou for criado. Atualize docs/user-stories.md ANTES.
 @checkout
 Funcionalidade: Recibo do pedido em PDF
   Como cliente da Swag Labs

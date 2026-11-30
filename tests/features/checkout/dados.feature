@@ -1,4 +1,6 @@
 # language: pt
+# Objetivo: cenários da US08 (Dados do comprador), um por critério de aceite de docs/user-stories.md.
+# Atualizar quando: um critério da US08 mudar ou for criado. Atualize docs/user-stories.md ANTES.
 @checkout
 Funcionalidade: Dados do comprador
   Como cliente da Swag Labs
