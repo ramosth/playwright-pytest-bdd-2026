@@ -1686,6 +1686,17 @@ def pytest_collection_modifyitems(items):
 dos **Exemplos** (o nosso caso) não passam por esse hook. O `pytest_collection_modifyitems` olha o marker depois
 que tudo foi montado, então funciona com a tag em qualquer lugar.
 
+### Como cada lugar mostra o *xfail*
+
+| Onde | Como aparece | Cuidado |
+|---|---|---|
+| Terminal | `XFAIL (motivo)` na linha do teste; no fim, `8 xfailed` | — |
+| pytest-html | resultado **XFailed** (laranja); no topo, o contador **Expected failures**; o filtro **Unexpected passes** é o *XPASS* | — |
+| Allure | status **Skipped** (cinza), com `XFAIL` e o motivo no topo; no *Test body*, o passo que falhou em vermelho e os seguintes em cinza | **Skipped** no Allure aqui **não** quer dizer "não rodou": quer dizer "falha esperada". Confira a mensagem `XFAIL` |
+| `junit.xml` (esteiras) | conta como **skipped** | o Jenkins e o GitHub Actions vão mostrar esses cenários como "pulados" |
+
+O print da evidência continua sendo tirado e vai para `evidencias\FAILED`, porque o cenário **falhou** de verdade.
+
 **Custo:** o cenário em *xfail* roda inteiro até falhar. Se ele falha num `expect`, espera o `timeout` (5 s) antes.
 Por isso os defeitos conhecidos deixam a execução mais lenta.
 
