@@ -282,6 +282,12 @@ que lê os arquivos `.feature` (equivalente ao Cucumber).
 
 Na saída, `collected 13 items / 12 deselected / 1 selected` quer dizer: achou 13, o filtro tirou 12, vai rodar 1.
 
+**Por que o comando aponta para o `.py`, e não para o `.feature`?** Para o pytest, teste é **código Python**.
+O `.feature` sozinho é só texto: ele só vira teste quando um `test_*.py` o chama com `scenarios(...)`.
+Por isso o caminho do comando é sempre o do arquivo da pasta `step_defs` (e ele roda **todos** os `.feature`
+ligados a esse arquivo). Para rodar **por funcionalidade**, o jeito BDD é pela **tag** do `.feature`:
+`python -m pytest -m produtos -v`.
+
 ### Comandos
 
 | Objetivo | Comando completo |
@@ -434,6 +440,29 @@ python -m playwright codegen --device "iPhone 15" https://www.saucedemo.com
 
 Use o codegen para **descobrir** como localizar e manipular um elemento; o código do projeto você escreve e organiza.
 
+### Por que o codegen sugere texto em listas (etapa 7.1)
+
+O codegen sempre sugere um locator que acha **exatamente um** elemento na página. Numa lista, o `data-test`
+se **repete** (os 6 cartões de produto têm `data-test="inventory-item-desc"`), então ele não serve para achar um só,
+e o codegen troca por outra coisa:
+
+| O que o codegen sugeriu | Por quê | O que o projeto usa |
+|---|---|---|
+| `page.get_by_text("$29.99")` | o `data-test="inventory-item-price"` aparece 6 vezes | o `data-test` + o cartão do produto: `itens.filter(has_text=nome).locator('[data-test="inventory-item-price"]')` |
+| `page.get_by_text("carry.allTheThings() with the")` | o mesmo, com a descrição | o mesmo, com `inventory-item-desc` |
+| `page.locator('[data-test="inventory-item"]').first` | o `.first` = "pegue o **primeiro** dos encontrados" | todos: `to_have_count(...)`, ou um só, pelo `filter` |
+
+Texto e "o primeiro" quebram fácil: o preço pode mudar, e a ordem da lista muda com a ordenação.
+
+**Como usar cada ferramenta:**
+
+1. **F12 (DevTools do navegador), aba *Elements*:** mostra os **atributos de verdade** do elemento
+   (`data-test`, `id`, `class`...). É onde você **descobre** o que existe.
+2. **Codegen/Inspector, *Pick locator*:** mostra **um** locator que acha **um** elemento. Bom para elementos únicos
+   (botão de login, campo de usuário). Em listas, desconfie: confira no F12.
+3. **Inspector, aba *Locator*:** **digite** o seu locator, no mesmo formato que ele mostra (ex.: `locator("[data-test=\"inventory-item\"]")`),
+   e veja **quantos** elementos ficam destacados na página. É o jeito de **testar** o locator antes de escrever o código.
+
 ---
 
 ## 6. Inspector: rodar o teste passo a passo
@@ -492,6 +521,7 @@ No `git status`, `ahead 1` quer dizer: 1 commit feito no seu PC que ainda não f
 | Ao salvar um `.feature` no VS Code, a indentação fica bagunçada | o formatador da extensão de Gherkin não conhece as palavras em português | o projeto tem `.vscode/settings.json` com `formatConfOverride` (Funcionalidade, Cenário, Dado...); para desfazer o estrago: `git restore caminho/do/arquivo.feature` |
 | Passo do `.feature` com **sublinhado amarelo** e a mensagem `Was unable to find step for "..."` | a extensão de Gherkin não achou função Python para esse passo (o mesmo aviso do `StepDefinitionNotFoundError`, só que no editor, antes de rodar) | se o passo ainda não foi implementado, é o aviso certo; se já existe, conferir o `.vscode/settings.json` (`gherkinDefinitionPart` e `customParameters`) e recarregar o VS Code (`Ctrl+Shift+P` → *Reload Window*) |
 | `fixture 'pagina' not found` | um parâmetro de função tem nome que não corresponde a nenhuma fixture | usar o nome exato da fixture (ex.: `page`) |
+| `Error: strict mode violation: locator(...) resolved to 3 elements` | o locator encontrou **mais de um** elemento, e o Playwright não escolhe sozinho | deixar o locator mais específico (a mensagem lista o que ele achou); seção 12, *Strict mode* |
 | `StepDefinitionNotFoundError` com **aspas vazias** na frase: `When "digito o usuário "" e a senha "" ..."` | o passo existe, mas foi escrito com `parsers.parse`, e o `{usuario}` do parse exige **pelo menos um caractere** | usar `parsers.re` com `[^"]*` (seção 19) |
 | Sublinhado amarelo num passo escrito com `parsers.re(r'...(?P<nome>...)...')`, mesmo com a função existindo | a extensão do VS Code não esperava o `r` antes das aspas e, por rodar em JavaScript, não entende o `(?P<` do Python | `r?` no fim do `gherkinDefinitionPart` e o item `(?P<` → `(?<` no `customParameters` (seção 17) |
 | Nome do teste com `\xe1`, `\xfa` no lugar de `á`, `ú` (só dentro dos `[ ]`) | o pytest troca os acentos dos valores dos Exemplos por códigos | opção `disable_test_id_escaping...` no `pytest.ini` (seção 4) |
@@ -684,10 +714,12 @@ por isso `page.get_by_test_id("login-button")` **não encontra nada** sem config
 
 | Quero... | CSS | Exemplo |
 |---|---|---|
+| só pela **tag** | `tag` | `page.locator("button")` (melhor dentro de outro locator: `cartao.locator("button")`) |
 | pelo **id** | `#id` | `page.locator("#user-name")` |
 | pela **classe** | `.classe` | `page.locator(".inventory_item")` |
 | por **qualquer atributo** | `[atributo="valor"]` | `page.locator('[name="user-name"]')` |
 | **tag + id** | `tag#id` | `page.locator("input#user-name")` |
+| **tag + classe** | `tag.classe` | `page.locator("button.btn_inventory")` |
 | **duas classes** no mesmo elemento | `.classe1.classe2` (sem espaço) | `page.locator(".submit-button.btn_action")` |
 | **tag + atributo** | `tag[atributo="valor"]` | `page.locator('input[type="submit"]')` |
 | **dois atributos** no mesmo elemento | `[a="x"][b="y"]` (sem espaço) | `page.locator('[type="submit"][value="Login"]')` |
@@ -699,6 +731,19 @@ por isso `page.get_by_test_id("login-button")` **não encontra nada** sem config
 | **filho direto** | `pai > filho` | `page.locator('.inventory_list > div')` |
 
 **Atenção ao espaço:** `.a.b` (sem espaço) = **um** elemento com as duas classes. `.a .b` (com espaço) = elemento `.b` **dentro** de um `.a`.
+
+**`#` e `.` são atalhos de atributo** (etapa 7.1). A tag sempre vem primeiro, e depois dela vem o "pedaço" que filtra:
+
+| Atalho | É o mesmo que | Observação |
+|---|---|---|
+| `button#add-to-cart` | `button[id="add-to-cart"]` | o `#` só existe para o `id` |
+| `button.btn_inventory` | `button[class~="btn_inventory"]` | o `.` só existe para a `class` |
+| `input[type="submit"]` | (não tem atalho) | qualquer outro atributo usa `[ ]` |
+
+**Cuidado com a `class` em colchetes:** um elemento pode ter **várias** classes (`class="btn btn_primary btn_small btn_inventory"`).
+- `.btn_inventory` acha, porque procura **uma** classe no meio das outras.
+- `[class="btn_inventory"]` **não** acha, porque exige o valor **inteiro**, igualzinho.
+- `[class*="btn_inventory"]` acha, porque procura o **pedaço** de texto.
 
 ### XPath: as combinações mais comuns
 
@@ -733,6 +778,27 @@ preco = cartao.locator('[data-test="inventory-item-price"]')
 | `locator1.and_(locator2)` | elemento que atende **os dois** locators ao mesmo tempo | `page.get_by_role("button").and_(page.locator(".btn_action"))` |
 
 Prefira `filter` a `.nth()`: se a ordem dos itens mudar, o `.nth()` pega o elemento errado sem avisar.
+
+### *Strict mode*: um locator que acha mais de um elemento (etapa 7.1)
+
+Quando você manda **agir** (clicar, preencher) ou **conferir um elemento** (`to_have_text`, `to_be_visible`...)
+e o locator encontra **mais de um**, o Playwright **para** com o erro `strict mode violation ... resolved to 3 elements`,
+em vez de escolher um sozinho. É uma proteção: ele não adivinha qual você queria.
+A mensagem lista os elementos encontrados, o que ajuda a corrigir.
+
+Exceções: o que trata a **lista inteira** de propósito, como `to_have_count(6)`.
+
+**O caso do projeto:** dentro do cartão do produto, `get_by_role("button")` achou **3** elementos:
+o botão "Add to cart" e dois links (a imagem e o nome do produto). Os dois links são `<a>`, mas têm
+`role="button"` no HTML. Para o `get_by_role`, o que vale é o **papel** (`role`), não a tag.
+A correção foi procurar pela **tag** `<button>` (regra 4 do projeto, CSS):
+
+```python
+self.item(nome).locator("button")
+```
+
+Por que não o `data-test`? Ele muda com o produto **e** com o estado do botão
+(`add-to-cart-sauce-labs-backpack` vira `remove-sauce-labs-backpack` depois do clique).
 
 | O que ler | Onde |
 |---|---|
@@ -1125,6 +1191,26 @@ Exemplo: `Quando adiciono ao carrinho os produtos BACKPACK, BIKE_LIGHT`
 Exemplo: a frase `clico em "..."` aparece 16 vezes em 5 `.feature` (`Continue`, `Cancel`, `Finish`, `Back Home`...).
 Ela vira **um passo só** no `conftest.py`, com o nome do botão como parâmetro:
 `@when(parsers.parse('clico em "{botao}"'))` (etapa 9).
+
+### Dentro do Page Object: no `__init__` ou num método? (etapa 7.1)
+
+```python
+class ProdutosPage:
+    def __init__(self, page: Page):
+        self.titulo = page.locator('[data-test="title"]')            # existe UMA vez na página
+        self.itens = page.locator('[data-test="inventory-item"]')    # a lista inteira, sempre a mesma
+
+    def preco_do_produto(self, nome: str):                            # depende de QUAL produto
+        return self.item(nome).locator('[data-test="inventory-item-price"]')
+```
+
+- **No `__init__`:** o locator que é **sempre o mesmo**, não importa o cenário (o título, o campo de usuário,
+  a lista inteira de cartões). Vira um atributo (`self.titulo`).
+- **Num método:** o locator que **depende de um dado** (o preço **de qual** produto?). O método recebe o dado
+  e devolve o locator pronto. É como uma palavra-chave com argumento no Robot.
+
+Em qualquer um dos dois, o mesmo texto de locator (`'[data-test="inventory-item-price"]'`) deve aparecer **uma vez só**
+na classe. Se ele começar a se repetir, é hora de guardá-lo num lugar só e reaproveitar.
 
 | O que ler | Onde |
 |---|---|

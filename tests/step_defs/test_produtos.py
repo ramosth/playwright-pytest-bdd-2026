@@ -1,0 +1,37 @@
+"""Passos dos produtos: lista, ordenação e detalhes.
+
+Objetivo: passos (step definitions) usados só pelos .feature da pasta produtos/ e a ligação com eles (scenarios).
+Atualizar quando: um .feature de produtos ganhar um passo novo. Se um passo daqui passar a ser usado
+  em outra pasta de .feature, ele muda para o conftest.py.
+"""
+
+from playwright.sync_api import expect
+from pytest_bdd import parsers, scenarios, then
+
+from pages.produtos_page import ProdutosPage
+from utils.dados import PRODUTOS
+
+scenarios("produtos/lista.feature")
+
+
+@then("a lista deve mostrar todos os produtos do catálogo, com nome, descrição e preço")
+def ver_todos_os_produtos(produtos_page: ProdutosPage):
+    expect(produtos_page.itens).to_have_count(len(PRODUTOS))
+    for produto in PRODUTOS.values():
+        nome = produto["nome"]
+        descricao = produto["descricao"]
+        preco = f"${produto['preco']}"
+        expect(produtos_page.item(nome)).to_be_visible()
+        expect(produtos_page.descricao_do_produto(nome)).to_have_text(descricao)
+        expect(produtos_page.preco_do_produto(nome)).to_have_text(preco)
+
+
+@then(parsers.parse('cada produto da lista deve ter o botão "{texto}"'))
+def ver_botao_em_cada_produto(produtos_page: ProdutosPage, texto: str):
+    for produto in PRODUTOS.values():
+        expect(produtos_page.botao_do_produto(produto["nome"])).to_have_text(texto)
+
+
+@then(parsers.parse('a ordenação selecionada deve ser "{opcao}"'))
+def ver_ordenacao_selecionada(produtos_page: ProdutosPage, opcao: str):
+    expect(produtos_page.ordenacao_ativa).to_have_text(opcao)

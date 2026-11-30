@@ -12,3 +12,17 @@ class ProdutosPage:
     def __init__(self, page: Page):
         self.page = page
         self.titulo = page.locator('[data-test="title"]')
+        self.itens = page.locator('[data-test="inventory-item"]')
+        self.ordenacao_ativa = page.locator('[data-test="active-option"]')
+
+    def item(self, nome: str):
+        return self.itens.filter(has_text=nome)
+
+    def descricao_do_produto(self, nome: str):
+        return self.item(nome).locator('[data-test="inventory-item-desc"]')
+
+    def preco_do_produto(self, nome: str):
+        return self.item(nome).locator('[data-test="inventory-item-price"]')
+
+    def botao_do_produto(self, nome: str):
+        return self.item(nome).locator("//button[contains(@class, 'btn_inventory')]")
