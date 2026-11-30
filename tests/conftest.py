@@ -116,3 +116,17 @@ def pytest_configure(config):
     if config.option.htmlpath:
         data_hora = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
         config.option.htmlpath = f"reports/relatorio_{data_hora}.html"
+
+
+# ---------- Defeitos conhecidos: a tag @falha_esperada vira "falha esperada" do pytest ----------
+
+
+def pytest_collection_modifyitems(items):
+    for item in items:
+        if item.get_closest_marker("falha_esperada"):
+            item.add_marker(
+                pytest.mark.xfail(
+                    reason="Defeito conhecido do site (docs/requisitos.md, OBS-01 a OBS-03)",
+                    strict=True,
+                )
+            )

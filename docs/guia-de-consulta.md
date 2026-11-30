@@ -37,6 +37,7 @@ O guia cresce a cada etapa do projeto.
 20. [Medir tempo e passar dados entre passos (fixture contexto)](#20-medir-tempo-e-passar-dados-entre-passos-fixture-contexto)
 21. [Listas e dicionários: for, split e append](#21-listas-e-dicionários-for-split-e-append)
 22. [Selects, alertas do navegador e funções entregues a outro](#22-selects-alertas-do-navegador-e-funções-entregues-a-outro)
+23. [Defeitos conhecidos: a tag @falha_esperada e o xfail](#23-defeitos-conhecidos-a-tag-falha_esperada-e-o-xfail)
 
 ---
 
@@ -1636,3 +1637,60 @@ A documentação do Playwright chama esse objeto de `Dialog`. O projeto usa `ale
 | ⭐ Alertas e janelas do navegador (*dialogs*) **[EN]** | https://playwright.dev/python/docs/dialogs |
 | `select_option` **[EN]** | https://playwright.dev/python/docs/input#select-options |
 | Funções no Python (definir, chamar, entregar) **[PT]** | https://docs.python.org/pt-br/3/tutorial/controlflow.html#defining-functions |
+
+---
+
+## 23. Defeitos conhecidos: a tag @falha_esperada e o xfail
+
+Usado na etapa 7.5. Os cenários descrevem o comportamento **correto**. Quando o site tem um defeito **conhecido**
+(OBS-01 a OBS-03 do `docs/requisitos.md`), o cenário ganha a tag `@falha_esperada`, e o pytest passa a tratá-lo
+como **falha esperada** (*xfail*, de *expected failure*).
+
+### Por que não deixar como falha comum
+
+Com as falhas conhecidas aparecendo como `FAILED`, a execução fica **sempre vermelha**: um erro **novo** se esconde
+no meio das falhas de sempre, ou o time se acostuma a ignorar o vermelho.
+
+### O que muda com o `xfail(strict=True)`
+
+| O cenário com a tag... | Resultado | Deixa a execução vermelha? |
+|---|---|---|
+| **falha** (o defeito continua lá) | `XFAIL`, com o motivo | **não** |
+| **passa** (o defeito foi corrigido) | `FAILED` com `[XPASS(strict)]` | **sim**: é o aviso para **revisar o cenário** |
+
+Quando aparecer um `XPASS(strict)`: confirme que o site foi corrigido e **tire a tag** do cenário no `.feature`
+(no nosso caso, mudar a linha do usuário para o bloco de Exemplos "sem defeito").
+
+### Como a tag vira `xfail` (no `tests/conftest.py`)
+
+```python
+def pytest_collection_modifyitems(items):
+    for item in items:                                      # para cada teste coletado...
+        if item.get_closest_marker("falha_esperada"):       # ...se ele tem a tag...
+            item.add_marker(                                 # ...ganha também o xfail
+                pytest.mark.xfail(
+                    reason="Defeito conhecido do site (docs/requisitos.md, OBS-01 a OBS-03)",
+                    strict=True,
+                )
+            )
+```
+
+- **`pytest_collection_modifyitems`**: hook do **pytest**. Depois de **coletar** os testes, ele chama essa função com a
+  lista de **todos** (`items`), para você mudar o que quiser antes de rodar.
+- **`item.get_closest_marker("falha_esperada")`**: devolve o marker, se o teste tem a tag; senão, devolve **`None`** ("nada").
+- **`if` com `None`**: para o `if`, `None` conta como **falso**. Também contam como falso: `0`, `""` (texto vazio) e `[]` (lista vazia).
+  Qualquer outra coisa conta como verdadeiro.
+- **A tag continua filtrando:** `python -m pytest -m falha_esperada -v` roda só os defeitos conhecidos.
+
+**Por que não o hook `pytest_bdd_apply_tag` do pytest-bdd?** No código-fonte do pytest-bdd 9, as tags escritas em cima
+dos **Exemplos** (o nosso caso) não passam por esse hook. O `pytest_collection_modifyitems` olha o marker depois
+que tudo foi montado, então funciona com a tag em qualquer lugar.
+
+**Custo:** o cenário em *xfail* roda inteiro até falhar. Se ele falha num `expect`, espera o `timeout` (5 s) antes.
+Por isso os defeitos conhecidos deixam a execução mais lenta.
+
+| O que ler | Onde |
+|---|---|
+| ⭐ `skip` e `xfail` no pytest **[EN]** | https://docs.pytest.org/en/stable/how-to/skipping.html |
+| Hook `pytest_collection_modifyitems` **[EN]** | https://docs.pytest.org/en/stable/reference/reference.html#pytest.hookspec.pytest_collection_modifyitems |
+| Valores verdadeiros e falsos no Python **[PT]** | https://docs.python.org/pt-br/3/library/stdtypes.html#truth-value-testing |
