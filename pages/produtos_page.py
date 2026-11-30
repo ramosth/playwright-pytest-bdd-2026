@@ -13,6 +13,7 @@ class ProdutosPage:
         self.page = page
         self.titulo = page.locator('[data-test="title"]')
         self.itens = page.locator('[data-test="inventory-item"]')
+        self.nomes = page.locator('[data-test="inventory-item-name"]')
         self.ordenacao_ativa = page.locator('[data-test="active-option"]')
 
     def item(self, nome: str):

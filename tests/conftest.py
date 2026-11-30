@@ -44,7 +44,9 @@ def estar_logado(login_page: LoginPage, produtos_page: ProdutosPage, chave: str)
     usuario = USUARIOS[chave]
     login_page.abrir()
     login_page.fazer_login(usuario["username"], usuario["senha"])
-    expect(produtos_page.titulo).to_have_text("Products")
+    # Espera até 10 s (o padrão é 5 s): o performance_glitch_user às vezes demora mais que 5 s
+    # para entrar, e 10 s é o limite aceito para o login (US01-CA10).
+    expect(produtos_page.titulo).to_have_text("Products", timeout=10_000)
 
 
 # ---------- Evidências: print do estado final de todo cenário ----------

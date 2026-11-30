@@ -31,6 +31,10 @@
         {
             "parameter": "{opcao}",
             "value": "[^\"]*"
+        },
+        {
+            "parameter": "{chaves}",
+            "value": "[A-Z_, ]+"
         }
     ],
     "cucumberautocomplete.formatConfOverride": {

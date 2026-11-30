@@ -11,7 +11,7 @@ from pytest_bdd import parsers, scenarios, then
 from pages.produtos_page import ProdutosPage
 from utils.dados import PRODUTOS
 
-scenarios("produtos/lista.feature")
+scenarios("produtos/lista.feature", "produtos/ordenacao.feature")
 
 
 @then("a lista deve mostrar todos os produtos do catálogo, com nome, descrição e preço")
@@ -35,3 +35,11 @@ def ver_botao_em_cada_produto(produtos_page: ProdutosPage, texto: str):
 @then(parsers.parse('a ordenação selecionada deve ser "{opcao}"'))
 def ver_ordenacao_selecionada(produtos_page: ProdutosPage, opcao: str):
     expect(produtos_page.ordenacao_ativa).to_have_text(opcao)
+
+
+@then(parsers.parse("os produtos devem estar na ordem {chaves}"))
+def ver_produtos_na_ordem(produtos_page: ProdutosPage, chaves: str):
+    nomes_esperados = []
+    for chave in chaves.split(", "):
+        nomes_esperados.append(PRODUTOS[chave]["nome"])
+    expect(produtos_page.nomes).to_have_text(nomes_esperados)

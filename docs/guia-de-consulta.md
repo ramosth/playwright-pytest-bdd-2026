@@ -35,6 +35,7 @@ O guia cresce a cada etapa do projeto.
 18. [Asserções: as conferências do Playwright (expect)](#18-asserções-as-conferências-do-playwright-expect)
 19. [Parâmetros nos passos: parsers.parse e parsers.re](#19-parâmetros-nos-passos-parsersparse-e-parsersre)
 20. [Medir tempo e passar dados entre passos (fixture contexto)](#20-medir-tempo-e-passar-dados-entre-passos-fixture-contexto)
+21. [Listas e dicionários: for, split e append](#21-listas-e-dicionários-for-split-e-append)
 
 ---
 
@@ -278,6 +279,7 @@ que lê os arquivos `.feature` (equivalente ao Cucumber).
 1. Lê o `pytest.ini` e vê `testpaths = tests`: procura dentro da pasta `tests/`.
 2. Dentro dela, procura arquivos com nome **`test_*.py`** (ex.: `test_login.py`). Arquivos com outro nome são ignorados.
 3. Dentro de cada arquivo, a linha `scenarios("login/login.feature")` transforma cada cenário do `.feature` em um teste.
+   Ela aceita **vários** `.feature`, separados por vírgula: `scenarios("produtos/lista.feature", "produtos/ordenacao.feature")`.
 4. **Só depois** aplica os filtros (`-m`, `-k`).
 
 Na saída, `collected 13 items / 12 deselected / 1 selected` quer dizer: achou 13, o filtro tirou 12, vai rodar 1.
@@ -1311,6 +1313,8 @@ ficar verdadeira (por padrão, até **5 segundos**) e só depois falha. É isso 
 | `expect(page).to_have_url(re.compile(r"/inventory\.html$"))` | o endereço da página (aqui, terminando em `/inventory.html`) | `devo ver a lista de produtos` |
 | `expect(locator).to_have_text("Products")` | o **texto** do elemento | `devo ver a lista de produtos`, `devo ver a mensagem de erro` |
 | `expect(locator).to_be_visible()` | o elemento **está aparecendo** na tela | `devo continuar na página de login` (o botão de Login continua visível) |
+| `expect(locator).to_have_count(6)` | **quantos** elementos o locator achou | `a lista deve mostrar todos os produtos...` (com `len(PRODUTOS)`) |
+| `expect(locator).to_have_text(["A", "B", ...])` | com uma **lista**: a **quantidade**, a **ordem** e o **texto** de cada elemento, tudo de uma vez | `os produtos devem estar na ordem ...` |
 
 Para conferir o contrário, troque o `to_` por `not_to_`: `expect(locator).not_to_be_visible()`.
 
@@ -1456,3 +1460,54 @@ No Allure também dá para ver **quanto tempo levou cada passo**, ao lado do nom
 | Formatação de números no f-string (`:.2f`) **[PT]** | https://docs.python.org/pt-br/3/tutorial/inputoutput.html#formatted-string-literals |
 | ⭐ Fixtures: uma por teste, compartilhada pelos passos **[EN]** | https://docs.pytest.org/en/stable/how-to/fixtures.html |
 | `assert` no pytest **[EN]** | https://docs.pytest.org/en/stable/how-to/assert.html |
+
+---
+
+## 21. Listas e dicionários: for, split e append
+
+Usados na etapa 7 (produtos). Os dados do catálogo vêm do `data/produtos.yaml`, e o `utils/dados.py` entrega
+o `PRODUTOS`: um **dicionário** em que a chave é `BACKPACK`, `BIKE_LIGHT`... e o valor é outro dicionário
+com `nome`, `preco` e `descricao`.
+
+### Passar por todos os itens de um dicionário: `for` + `.values()`
+
+```python
+for produto in PRODUTOS.values():      # .values() entrega só os VALORES, um por vez
+    print(produto["nome"])              # Sauce Labs Backpack, depois Sauce Labs Bike Light, ...
+```
+
+| Comando | Entrega |
+|---|---|
+| `PRODUTOS.values()` | só os valores (os dicionários com nome, preço, descrição) |
+| `PRODUTOS.keys()` | só as chaves (`BACKPACK`, `BIKE_LIGHT`...) |
+| `PRODUTOS.items()` | os dois juntos: `for chave, produto in PRODUTOS.items():` |
+| `len(PRODUTOS)` | a **quantidade** de itens (6) |
+
+Use `len(...)` em vez de escrever o número à mão: se o catálogo mudar, o teste acompanha.
+
+### Transformar um texto numa lista: `split`
+
+```python
+"ONESIE, BACKPACK".split(", ")     # resultado: ["ONESIE", "BACKPACK"]
+"ONESIE, BACKPACK".split(",")      # resultado: ["ONESIE", " BACKPACK"]  ← espaço DENTRO das aspas
+```
+
+O separador tem que ser **exatamente** o que está no texto. No `.feature`, as chaves estão separadas por
+**vírgula e espaço**, então o separador é `", "`. Com só a vírgula, o segundo pedaço vem com um espaço na frente,
+e `PRODUTOS[" BACKPACK"]` dá erro (`KeyError`: essa chave não existe).
+
+### Montar uma lista: `[]` + `append`
+
+```python
+nomes_esperados = []                                   # 1. começa vazia
+for chave in chaves.split(", "):                       # 2. para cada chave...
+    nomes_esperados.append(PRODUTOS[chave]["nome"])    # 3. ...acrescenta o nome no FIM da lista
+```
+
+Como o `append` sempre acrescenta no fim, a lista final fica **na mesma ordem** das chaves.
+
+| O que ler | Onde |
+|---|---|
+| ⭐ Listas e dicionários (tutorial oficial) **[PT]** | https://docs.python.org/pt-br/3/tutorial/datastructures.html |
+| `split` e outros métodos de texto **[PT]** | https://docs.python.org/pt-br/3/library/stdtypes.html#str.split |
+| `for` **[PT]** | https://docs.python.org/pt-br/3/tutorial/controlflow.html#for-statements |
