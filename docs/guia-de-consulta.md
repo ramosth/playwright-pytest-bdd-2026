@@ -1215,6 +1215,21 @@ class ProdutosPage:
 Em qualquer um dos dois, o mesmo texto de locator (`'[data-test="inventory-item-price"]'`) deve aparecer **uma vez só**
 na classe. Se ele começar a se repetir, é hora de guardá-lo num lugar só e reaproveitar.
 
+Exemplo do projeto (etapa 7.4): o preço passou a ser usado em dois lugares, na lista de todos os preços
+e no preço de um produto. Ele virou uma **constante** no topo do `produtos_page.py`
+(nome em MAIÚSCULAS = "isto não muda", como o `PASTA_EVIDENCIAS`):
+
+```python
+PRECO = '[data-test="inventory-item-price"]'
+
+class ProdutosPage:
+    def __init__(self, page: Page):
+        self.precos = page.locator(PRECO)                  # todos os preços
+
+    def preco_do_produto(self, nome: str):
+        return self.item(nome).locator(PRECO)              # o preço de um produto
+```
+
 | O que ler | Onde |
 |---|---|
 | ⭐ Page Object Model no Playwright Python **[EN]** | https://playwright.dev/python/docs/pom |
@@ -1318,6 +1333,15 @@ ficar verdadeira (por padrão, até **5 segundos**) e só depois falha. É isso 
 | `expect(locator).to_have_text(["A", "B", ...])` | com uma **lista**: a **quantidade**, a **ordem** e o **texto** de cada elemento, tudo de uma vez | `os produtos devem estar na ordem ...` |
 
 Para conferir o contrário, troque o `to_` por `not_to_`: `expect(locator).not_to_be_visible()`.
+
+### Conferir × ler (etapa 7.4)
+
+| Para... | Use | Espera? |
+|---|---|---|
+| **conferir** como a tela está | `expect(...)` | **sim**, até o `timeout` |
+| **ler e guardar** um valor da tela | `locator.all_inner_texts()` (lista com o texto de cada elemento), `locator.inner_text()` (o texto de um) | **não**: lê o que está na tela naquele instante |
+
+Só leia quando tiver certeza de que a tela já carregou (no projeto, o `Dado que estou logado...` já esperou).
 
 ### Mudar o tempo de espera de uma conferência: `timeout` (etapa 6.3)
 
@@ -1508,11 +1532,40 @@ for chave in chaves.split(", "):                       # 2. para cada chave...
 
 Como o `append` sempre acrescenta no fim, a lista final fica **na mesma ordem** das chaves.
 
+### Ordenar: `sorted`, `reverse` e `key` (etapa 7.4)
+
+```python
+sorted(nomes)                                    # nova lista, A a Z
+sorted(nomes, reverse=True)                      # nova lista, Z a A
+sorted(precos, key=preco_em_numero)              # ordena PELO número, devolve os textos
+```
+
+| | `sorted(lista)` | `lista.sort()` |
+|---|---|---|
+| A lista original | fica **igual** | é **alterada** |
+| Devolve | uma **lista nova**, ordenada | nada (`None`) |
+
+**Texto não ordena como número.** O `sorted` compara texto letra por letra, como num dicionário:
+`sorted(["$29.99", "$7.99", "$49.99"])` dá `["$29.99", "$49.99", "$7.99"]` (o `"4"` vem antes do `"7"`).
+
+**O `key=`** recebe uma **função** (sem parênteses: o `sorted` a chama para cada item, só para comparar).
+A lista devolvida continua com os itens **originais**:
+
+```python
+def preco_em_numero(texto: str) -> float:
+    """Transforma o preço da tela em número: "$29.99" vira 29.99."""
+    return float(texto.replace("$", ""))
+```
+
+- `texto.replace("$", "")`: troca todo `"$"` por nada (apaga o `$`).
+- `float(...)`: transforma o texto `"29.99"` no **número** 29.99 (`float` = número com casas decimais).
+
 | O que ler | Onde |
 |---|---|
 | ⭐ Listas e dicionários (tutorial oficial) **[PT]** | https://docs.python.org/pt-br/3/tutorial/datastructures.html |
 | `split` e outros métodos de texto **[PT]** | https://docs.python.org/pt-br/3/library/stdtypes.html#str.split |
 | `for` **[PT]** | https://docs.python.org/pt-br/3/tutorial/controlflow.html#for-statements |
+| Como ordenar (`sorted`, `key`, `reverse`) **[PT]** | https://docs.python.org/pt-br/3/howto/sorting.html |
 
 ---
 

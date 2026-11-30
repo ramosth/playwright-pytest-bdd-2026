@@ -14,6 +14,11 @@ from utils.dados import PRODUTOS
 scenarios("produtos/lista.feature", "produtos/ordenacao.feature")
 
 
+def preco_em_numero(texto: str) -> float:
+    """Transforma o preço da tela em número: "$29.99" vira 29.99."""
+    return float(texto.replace("$", ""))
+
+
 @then("a lista deve mostrar todos os produtos do catálogo, com nome, descrição e preço")
 def ver_todos_os_produtos(produtos_page: ProdutosPage):
     expect(produtos_page.itens).to_have_count(len(PRODUTOS))
@@ -49,6 +54,8 @@ def ver_produtos_na_ordem(produtos_page: ProdutosPage, chaves: str):
 def ordenar_produtos(
     page: Page, produtos_page: ProdutosPage, contexto: dict, opcao: str
 ):
+    contexto["nomes_antes"] = produtos_page.nomes.all_inner_texts()
+    contexto["precos_antes"] = produtos_page.precos.all_inner_texts()
     contexto["alertas"] = []
 
     def guardar_alerta(alerta):
@@ -62,3 +69,23 @@ def ordenar_produtos(
 @then("não deve aparecer alerta")
 def nao_ver_alerta(contexto: dict):
     assert contexto["alertas"] == [], f"Apareceu alerta: {contexto['alertas']}"
+
+
+@then("a lista deve estar ordenada por nome, de Z a A")
+def ver_ordenado_por_nome_z_a(produtos_page: ProdutosPage, contexto: dict):
+    nomes_esperados = sorted(contexto["nomes_antes"], reverse=True)
+    expect(produtos_page.nomes).to_have_text(nomes_esperados)
+
+
+@then("a lista deve estar ordenada por preço, do menor para o maior")
+def ver_ordenado_por_preco_crescente(produtos_page: ProdutosPage, contexto: dict):
+    precos_esperados = sorted(contexto["precos_antes"], key=preco_em_numero)
+    expect(produtos_page.precos).to_have_text(precos_esperados)
+
+
+@then("a lista deve estar ordenada por preço, do maior para o menor")
+def ver_ordenado_por_preco_decrescente(produtos_page: ProdutosPage, contexto: dict):
+    precos_esperados = sorted(
+        contexto["precos_antes"], key=preco_em_numero, reverse=True
+    )
+    expect(produtos_page.precos).to_have_text(precos_esperados)

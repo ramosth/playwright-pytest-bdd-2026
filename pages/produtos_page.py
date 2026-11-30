@@ -7,6 +7,9 @@ Atualizar quando: a tela mudar ou um passo precisar de um elemento ou de uma aç
 
 from playwright.sync_api import Page
 
+# Usado em dois lugares: na lista de todos os preços e no preço de um produto
+PRECO = '[data-test="inventory-item-price"]'
+
 
 class ProdutosPage:
     def __init__(self, page: Page):
@@ -14,6 +17,7 @@ class ProdutosPage:
         self.titulo = page.locator('[data-test="title"]')
         self.itens = page.locator('[data-test="inventory-item"]')
         self.nomes = page.locator('[data-test="inventory-item-name"]')
+        self.precos = page.locator(PRECO)
         self.ordenacao_ativa = page.locator('[data-test="active-option"]')
         self.ordenacao = page.locator('[data-test="product-sort-container"]')
 
@@ -24,7 +28,7 @@ class ProdutosPage:
         return self.item(nome).locator('[data-test="inventory-item-desc"]')
 
     def preco_do_produto(self, nome: str):
-        return self.item(nome).locator('[data-test="inventory-item-price"]')
+        return self.item(nome).locator(PRECO)
 
     def botao_do_produto(self, nome: str):
         return self.item(nome).locator("//button[contains(@class, 'btn_inventory')]")
