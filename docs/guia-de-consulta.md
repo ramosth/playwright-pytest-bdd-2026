@@ -34,6 +34,7 @@ O guia cresce a cada etapa do projeto.
 17. [VS Code: ensinar os parâmetros dos passos (customParameters)](#17-vs-code-ensinar-os-parâmetros-dos-passos-customparameters)
 18. [Asserções: as conferências do Playwright (expect)](#18-asserções-as-conferências-do-playwright-expect)
 19. [Parâmetros nos passos: parsers.parse e parsers.re](#19-parâmetros-nos-passos-parsersparse-e-parsersre)
+20. [Medir tempo e passar dados entre passos (fixture contexto)](#20-medir-tempo-e-passar-dados-entre-passos-fixture-contexto)
 
 ---
 
@@ -302,6 +303,7 @@ Na saída, `collected 13 items / 12 deselected / 1 selected` quer dizer: achou 1
 | **Ver** o navegador | `python -m pytest -m smoke --headed` |
 | Ver o navegador, devagar | `python -m pytest -m smoke --headed --slowmo 500` |
 | Ver as tags registradas | `python -m pytest --markers` |
+| Mostrar no fim o que **todos** os testes imprimiram (`print`), inclusive os que passaram | `python -m pytest -k "us01ca10" -v -rA` |
 | Listar sem gerar relatórios (sem efeito colateral) | `python -m pytest --collect-only -q -o addopts=""` |
 
 O que cada opção faz:
@@ -317,6 +319,7 @@ O que cada opção faz:
 | `--headed` | abre a janela do navegador (o padrão é sem janela, o *headless*) |
 | `--slowmo 500` | espera 500 milissegundos entre cada ação do navegador (só para acompanhar com os olhos) |
 | `--markers` | lista as tags registradas no `pytest.ini` |
+| `-rA` | no resumo do fim, mostra **todos** os testes e, na seção `PASSES`, o que os testes que passaram imprimiram (sem ele, só aparece o `print` dos que falharam) |
 | `-o addopts=""` | *override*: só nesta execução, trata o `addopts` do `pytest.ini` como **vazio** (veja abaixo) |
 
 **Listar sem efeito colateral (`-o addopts=""`):** o `addopts` do `pytest.ini` vale para **toda** execução do pytest,
@@ -1225,6 +1228,30 @@ ficar verdadeira (por padrão, até **5 segundos**) e só depois falha. É isso 
 
 Para conferir o contrário, troque o `to_` por `not_to_`: `expect(locator).not_to_be_visible()`.
 
+### Mudar o tempo de espera de uma conferência: `timeout` (etapa 6.3)
+
+```python
+expect(produtos_page.titulo).to_have_text("Products", timeout=10_000)
+```
+
+- O tempo é em **milissegundos**: `10_000` = 10 segundos. O `_` só facilita a leitura (`10_000` e `10000` são o mesmo número).
+- Vale **só para aquela linha**. As outras continuam com os 5 segundos do padrão.
+- **Não deixa o teste mais lento quando passa:** o `expect` termina **assim que** a condição acontece.
+  Os 10 s são o **limite**. A diferença só aparece quando **falha** (desiste em 10 s em vez de 5 s).
+- Use com motivo, e escreva o motivo num comentário. No projeto: o `performance_glitch_user` às vezes passa
+  dos 5 s, e 10 s é o limite que a US01-CA10 aceita para o login. Aumentar o tempo "até passar", sem motivo,
+  esconde problema real.
+
+### `expect` × `assert`
+
+| | `expect(...)` (Playwright) | `assert` (Python) |
+|---|---|---|
+| Para conferir | coisas **da página**: texto, URL, elemento visível | **valores** que já estão prontos: um número, um texto numa variável |
+| Espera? | **sim**, até o `timeout` | **não**: confere na hora |
+| Exemplo | `expect(locator).to_have_text("Products")` | `assert duracao <= 10, "mensagem se falhar"` |
+
+O texto depois da vírgula do `assert` é a mensagem que aparece quando ele falha.
+
 | O que ler | Onde |
 |---|---|
 | ⭐ Asserções do Playwright (lista completa) **[EN]** | https://playwright.dev/python/docs/test-assertions |
@@ -1275,3 +1302,71 @@ CA04, CA05 e CA06 com `StepDefinitionNotFoundError`; CA07, CA08 e CA09 passando 
 | Expressões regulares no Python **[PT]** | https://docs.python.org/pt-br/3/howto/regex.html |
 | Strings cruas (`r'...'`) **[PT]** | https://docs.python.org/pt-br/3/reference/lexical_analysis.html#string-and-bytes-literals |
 | `# fmt: skip` no Ruff **[EN]** | https://docs.astral.sh/ruff/formatter/#format-suppression |
+
+---
+
+## 20. Medir tempo e passar dados entre passos (fixture contexto)
+
+Usados no **US01-CA10** (etapa 6.3): o login do `performance_glitch_user` em até 10 segundos.
+
+### Medir tempo: `time.perf_counter()`
+
+É um cronômetro: cada chamada devolve um número em **segundos**. O número sozinho não significa nada;
+o que importa é a **diferença** entre duas chamadas.
+
+```python
+import time
+
+inicio = time.perf_counter()               # aperta o cronômetro
+# ... alguma coisa demorada ...
+duracao = time.perf_counter() - inicio     # quanto tempo passou, em segundos
+print(f"Tempo: {duracao:.2f} s")           # :.2f = mostra com 2 casas decimais (5.4321 vira 5.43)
+```
+
+A linha do tempo do CA10:
+
+```
+Quando faço login com o usuário PERFORMANCE_GLITCH  → anota o INÍCIO e clica em Login
+Então devo ver a lista de produtos                  → espera o título "Products" aparecer (até 10 s)
+E o login deve levar no máximo 10 segundos          → pega o tempo AGORA e subtrai o início
+```
+
+### Passar um dado de um passo para outro: a fixture `contexto`
+
+Uma variável criada dentro de uma função **some** quando a função termina. Então o início, anotado no
+passo do `Quando`, não chegaria sozinho ao passo do `E`. A solução é uma fixture que devolve um **dicionário vazio**:
+
+```python
+@pytest.fixture
+def contexto():
+    """Caderno de anotações do cenário: um passo guarda, outro passo lê."""
+    return {}
+```
+
+- Dentro de **um cenário**, o pytest cria a fixture **uma vez** e entrega **o mesmo dicionário** a todo passo
+  que pede `contexto`. Um passo **escreve** (`contexto["inicio_do_login"] = ...`), outro **lê** (`contexto["inicio_do_login"]`).
+- No **cenário seguinte**, a fixture é criada de novo e o dicionário nasce **vazio**: uma anotação nunca vaza
+  de um cenário para outro. Por isso **não é** uma variável global (uma global continuaria com o valor do cenário anterior).
+- Só recebe o dicionário o passo que **pede** `contexto` no parâmetro.
+- Fica no `test_login.py` porque só o login usa. Quando outro `.feature` precisar, muda para o `conftest.py`.
+- É o mesmo papel do contexto compartilhado entre passos do Cucumber Java com PicoContainer.
+
+### Onde o tempo aparece
+
+O pytest **guarda** tudo o que o teste imprime com `print`, e os relatórios mostram:
+
+| Onde | Como ver |
+|---|---|
+| Terminal | `python -m pytest -k "us01ca10" -v -rA` → seção `PASSES` |
+| pytest-html | clicar na linha do CA10 → `Captured stdout call` |
+| Allure | abrir o CA10 → anexo `stdout` |
+
+No Allure também dá para ver **quanto tempo levou cada passo**, ao lado do nome dele (em *Test body*).
+Útil para descobrir **em qual passo** está a demora.
+
+| O que ler | Onde |
+|---|---|
+| `time.perf_counter` **[PT]** | https://docs.python.org/pt-br/3/library/time.html#time.perf_counter |
+| Formatação de números no f-string (`:.2f`) **[PT]** | https://docs.python.org/pt-br/3/tutorial/inputoutput.html#formatted-string-literals |
+| ⭐ Fixtures: uma por teste, compartilhada pelos passos **[EN]** | https://docs.pytest.org/en/stable/how-to/fixtures.html |
+| `assert` no pytest **[EN]** | https://docs.pytest.org/en/stable/how-to/assert.html |
