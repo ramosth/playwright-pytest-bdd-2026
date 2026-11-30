@@ -15,6 +15,7 @@ class ProdutosPage:
         self.itens = page.locator('[data-test="inventory-item"]')
         self.nomes = page.locator('[data-test="inventory-item-name"]')
         self.ordenacao_ativa = page.locator('[data-test="active-option"]')
+        self.ordenacao = page.locator('[data-test="product-sort-container"]')
 
     def item(self, nome: str):
         return self.itens.filter(has_text=nome)
@@ -27,3 +28,6 @@ class ProdutosPage:
 
     def botao_do_produto(self, nome: str):
         return self.item(nome).locator("//button[contains(@class, 'btn_inventory')]")
+
+    def ordenar_por(self, opcao: str):
+        self.ordenacao.select_option(label=opcao)

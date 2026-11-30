@@ -36,6 +36,7 @@ O guia cresce a cada etapa do projeto.
 19. [Parâmetros nos passos: parsers.parse e parsers.re](#19-parâmetros-nos-passos-parsersparse-e-parsersre)
 20. [Medir tempo e passar dados entre passos (fixture contexto)](#20-medir-tempo-e-passar-dados-entre-passos-fixture-contexto)
 21. [Listas e dicionários: for, split e append](#21-listas-e-dicionários-for-split-e-append)
+22. [Selects, alertas do navegador e funções entregues a outro](#22-selects-alertas-do-navegador-e-funções-entregues-a-outro)
 
 ---
 
@@ -1438,7 +1439,8 @@ def contexto():
 - No **cenário seguinte**, a fixture é criada de novo e o dicionário nasce **vazio**: uma anotação nunca vaza
   de um cenário para outro. Por isso **não é** uma variável global (uma global continuaria com o valor do cenário anterior).
 - Só recebe o dicionário o passo que **pede** `contexto` no parâmetro.
-- Fica no `test_login.py` porque só o login usa. Quando outro `.feature` precisar, muda para o `conftest.py`.
+- Nasceu no `test_login.py` (só o login usava). Na etapa 7.3, o `test_produtos.py` também passou a usar,
+  e ela **mudou para o `conftest.py`**, pela regra da seção 16.
 - É o mesmo papel do contexto compartilhado entre passos do Cucumber Java com PicoContainer.
 
 ### Onde o tempo aparece
@@ -1511,3 +1513,73 @@ Como o `append` sempre acrescenta no fim, a lista final fica **na mesma ordem** 
 | ⭐ Listas e dicionários (tutorial oficial) **[PT]** | https://docs.python.org/pt-br/3/tutorial/datastructures.html |
 | `split` e outros métodos de texto **[PT]** | https://docs.python.org/pt-br/3/library/stdtypes.html#str.split |
 | `for` **[PT]** | https://docs.python.org/pt-br/3/tutorial/controlflow.html#for-statements |
+
+---
+
+## 22. Selects, alertas do navegador e funções entregues a outro
+
+Usados na etapa 7.3 (ordenação).
+
+### Escolher uma opção num `<select>`: `select_option`
+
+```python
+self.ordenacao.select_option(label="Name (Z to A)")
+```
+
+| Jeito | Escolhe pela... | Exemplo |
+|---|---|---|
+| `select_option(label="...")` | **texto que aparece na tela** | `label="Name (Z to A)"` (o projeto usa este: é o texto do `.feature`) |
+| `select_option(value="...")` | atributo `value` da opção, no HTML | `value="za"` |
+| `select_option(index=...)` | posição (começa em 0) | `index=1` |
+
+Escolher a opção que **já está** selecionada não muda nada: o site só reage quando a opção **muda**.
+
+### Alerta do navegador: `page.on("dialog", ...)`
+
+O alerta é a janelinha do **próprio navegador** (com botão OK). Ele não faz parte da página, então nenhum locator o encontra.
+Por padrão, o Playwright **fecha o alerta sozinho, sem avisar ninguém**. Para saber que ele apareceu,
+pede-se ao Playwright: "**quando** aparecer, chame esta função":
+
+```python
+contexto["alertas"] = []
+
+def guardar_alerta(alerta):                      # o Playwright entrega o alerta aqui
+    contexto["alertas"].append(alerta.message)   # anota o texto
+    alerta.accept()                               # clica em OK (obrigatório: senão a página trava)
+
+page.on("dialog", guardar_alerta)                 # ANTES da ação que pode abrir o alerta
+produtos_page.ordenar_por(opcao)
+```
+
+- **`"dialog"`** é o nome do evento: "abriu uma janela do navegador" (alerta, confirmação, pergunta).
+- **A ordem importa:** o `page.on` vem **antes** da ação. Depois, o alerta já teria sido fechado sozinho, sem ninguém anotar,
+  e o teste passaria sem ver o defeito (**falso positivo**).
+- **Por que a função fica dentro do passo:** ela precisa enxergar o `contexto` **deste cenário**.
+  Uma função criada dentro de outra enxerga as variáveis de quem a criou.
+- **`alerta.accept()`**: ao assumir o alerta com o `page.on`, o Playwright para de fechá-lo sozinho. Quem assumiu, fecha.
+
+### Entregar uma função (sem parênteses) × chamar a função (com parênteses)
+
+| Escrito assim | O que acontece |
+|---|---|
+| `guardar_alerta()` | **chama agora**. Aqui daria erro: falta o alerta, que ainda nem existe. |
+| `guardar_alerta` | **entrega** a função para outro chamar **depois**, na hora certa |
+
+O `page.on("dialog", guardar_alerta)` **entrega** a função ao Playwright. Ele a chama quando o alerta aparecer,
+passando o alerta como **primeiro argumento**. É a mesma ideia dos hooks (seção 14 e etapa 5): você escreve, outro chama.
+A diferença: nos hooks, o pytest acha a função **pelo nome**; aqui, você **entrega** a função.
+
+### O nome do parâmetro é livre (diferente das fixtures)
+
+| Quem chama | Como liga o valor ao parâmetro | O nome importa? |
+|---|---|---|
+| **pytest**, numa fixture ou num passo | pelo **nome** (`login_page` recebe a fixture `login_page`) | **sim** |
+| **Playwright**, numa função entregue com `page.on` | pela **posição** (o 1º argumento é o alerta) | **não**: `alerta`, `dialog`, `janela`... tanto faz |
+
+A documentação do Playwright chama esse objeto de `Dialog`. O projeto usa `alerta` para ficar em português.
+
+| O que ler | Onde |
+|---|---|
+| ⭐ Alertas e janelas do navegador (*dialogs*) **[EN]** | https://playwright.dev/python/docs/dialogs |
+| `select_option` **[EN]** | https://playwright.dev/python/docs/input#select-options |
+| Funções no Python (definir, chamar, entregar) **[PT]** | https://docs.python.org/pt-br/3/tutorial/controlflow.html#defining-functions |

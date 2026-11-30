@@ -8,7 +8,6 @@ Atualizar quando: o login.feature ganhar um passo novo. Se um passo daqui passar
 import re
 import time
 
-import pytest
 from playwright.sync_api import Page, expect
 from pytest_bdd import given, parsers, scenarios, then, when
 
@@ -18,12 +17,6 @@ from utils.dados import USUARIOS
 
 # Liga este arquivo aos cenários do .feature (caminho a partir do bdd_features_base_dir do pytest.ini)
 scenarios("login/login.feature")
-
-
-@pytest.fixture
-def contexto():
-    """Caderno de anotações do cenário: um passo guarda, outro passo lê."""
-    return {}
 
 
 @given("que estou na página de login")

@@ -36,6 +36,12 @@ def produtos_page(page: Page) -> ProdutosPage:
     return ProdutosPage(page)
 
 
+@pytest.fixture
+def contexto():
+    """Caderno de anotações do cenário: um passo guarda, outro passo lê."""
+    return {}
+
+
 # ---------- Passos usados por várias funcionalidades ----------
 
 

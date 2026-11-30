@@ -5,8 +5,8 @@ Atualizar quando: um .feature de produtos ganhar um passo novo. Se um passo daqu
   em outra pasta de .feature, ele muda para o conftest.py.
 """
 
-from playwright.sync_api import expect
-from pytest_bdd import parsers, scenarios, then
+from playwright.sync_api import Page, expect
+from pytest_bdd import parsers, scenarios, then, when
 
 from pages.produtos_page import ProdutosPage
 from utils.dados import PRODUTOS
@@ -43,3 +43,22 @@ def ver_produtos_na_ordem(produtos_page: ProdutosPage, chaves: str):
     for chave in chaves.split(", "):
         nomes_esperados.append(PRODUTOS[chave]["nome"])
     expect(produtos_page.nomes).to_have_text(nomes_esperados)
+
+
+@when(parsers.parse('ordeno os produtos por "{opcao}"'))
+def ordenar_produtos(
+    page: Page, produtos_page: ProdutosPage, contexto: dict, opcao: str
+):
+    contexto["alertas"] = []
+
+    def guardar_alerta(alerta):
+        contexto["alertas"].append(alerta.message)
+        alerta.accept()
+
+    page.on("dialog", guardar_alerta)
+    produtos_page.ordenar_por(opcao)
+
+
+@then("não deve aparecer alerta")
+def nao_ver_alerta(contexto: dict):
+    assert contexto["alertas"] == [], f"Apareceu alerta: {contexto['alertas']}"
