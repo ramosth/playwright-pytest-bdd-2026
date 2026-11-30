@@ -33,3 +33,13 @@ def fazer_login(login_page: LoginPage, chave: str):
 def ver_lista_de_produtos(page: Page, produtos_page: ProdutosPage):
     expect(page).to_have_url(re.compile(r"/inventory\.html$"))
     expect(produtos_page.titulo).to_have_text("Products")
+
+
+@then(parsers.parse('devo ver a mensagem de erro "{mensagem}"'))
+def ver_mensagem_de_erro(login_page: LoginPage, mensagem: str):
+    expect(login_page.mensagem_erro).to_have_text(mensagem)
+
+
+@then("devo continuar na página de login")
+def continuar_na_pagina_de_login(login_page: LoginPage):
+    expect(login_page.botao_login).to_be_visible()

@@ -30,6 +30,9 @@ O guia cresce a cada etapa do projeto.
 13. [Nomes no Python: arquivo, classe, fixture e tipos](#13-nomes-no-python-arquivo-classe-fixture-e-tipos)
 14. [Evidências: o que é guardado, onde e por quanto tempo](#14-evidências-o-que-é-guardado-onde-e-por-quanto-tempo)
 15. [Relatórios: pytest-html, Allure e arquivos de resultado](#15-relatórios-pytest-html-allure-e-arquivos-de-resultado)
+16. [Passo e ação: o que vai no step_defs e o que vai no Page Object](#16-passo-e-ação-o-que-vai-no-step_defs-e-o-que-vai-no-page-object)
+17. [VS Code: ensinar os parâmetros dos passos (customParameters)](#17-vs-code-ensinar-os-parâmetros-dos-passos-customparameters)
+18. [Asserções: as conferências do Playwright (expect)](#18-asserções-as-conferências-do-playwright-expect)
 
 ---
 
@@ -834,6 +837,22 @@ os locators (`campo_usuario`, `botao_login`...) e os métodos (`abrir`, `fazer_l
 | Convenções de nomes do PEP 8 **[EN]** | https://peps.python.org/pep-0008/#naming-conventions |
 | Fixtures do pytest **[EN]** | https://docs.pytest.org/en/stable/how-to/fixtures.html |
 
+
+### Aspas simples e duplas (etapa 6.1)
+
+Para o Python, `'texto'` e `"texto"` são **a mesma coisa**. A escolha só importa quando o texto **tem aspas dentro**:
+a aspa de fora precisa ser **diferente** da de dentro.
+
+```python
+# Certo: aspas simples por fora, duplas por dentro
+@then(parsers.parse('devo ver a mensagem de erro "{mensagem}"'))
+
+# Errado: o Python acha que o texto termina na segunda aspa dupla e dá SyntaxError
+@then(parsers.parse("devo ver a mensagem de erro "{mensagem}""))
+```
+
+Sem aspas dentro do texto, o projeto usa aspas duplas (é o padrão do Ruff).
+
 ---
 
 ## 14. Evidências: o que é guardado, onde e por quanto tempo
@@ -1020,3 +1039,159 @@ Todas essas pastas estão no `.gitignore`: nada disso vai para o GitHub.
 | Histórico e tendências do Allure **[EN]** | https://allurereport.org/docs/history-and-retries/ |
 | JUnit XML no pytest (`--junitxml`) **[EN]** | https://docs.pytest.org/en/stable/how-to/output.html#creating-junitxml-format-files |
 | `base64` **[PT]** | https://docs.python.org/pt-br/3/library/base64.html |
+
+---
+
+## 16. Passo e ação: o que vai no step_defs e o que vai no Page Object
+
+Duas camadas, cada uma com um trabalho:
+
+- **Passo** = a função com `@given`, `@when` ou `@then` (no `tests/step_defs/test_*.py` ou no `tests/conftest.py`).
+  Representa a **frase do cenário**. Cuida dos **dados** (transforma a chave `STANDARD` em usuário e senha pelo YAML,
+  separa uma lista `BACKPACK, BIKE_LIGHT`) e, no `Então`, faz a **conferência** com o `expect`.
+- **Ação** = o método dentro da classe do Page Object (em `pages/`). Faz a **mecânica numa tela só**:
+  preencher campo, clicar, abrir a página. Recebe os valores prontos e não sabe nada de Gherkin, de YAML nem de `expect`.
+
+**Toda linha do cenário vira um passo.** Nem todo passo precisa de uma ação nova.
+
+### O padrão pelas palavras do Gherkin
+
+| Palavra | O que o passo costuma fazer | Precisa de ação? |
+|---|---|---|
+| **Dado** | prepara o estado inicial; pode juntar **várias** ações, até de telas diferentes | sim, uma ou mais |
+| **Quando** | é a ação do usuário | quase sempre **uma** |
+| **Então** | confere o resultado | **não**: usa o locator do Page Object direto no `expect` |
+| **E** / **Mas** | **herda** a palavra do passo de cima (`E` depois de `Então` também é conferência) | igual à palavra herdada |
+
+### Ideia 1: dois passos podem usar a mesma ação
+
+```python
+# Passo 1: os dados vêm do YAML, pela chave
+@when(parsers.parse("faço login com o usuário {chave}"))
+def fazer_login(login_page: LoginPage, chave: str):
+    usuario = USUARIOS[chave]
+    login_page.fazer_login(usuario["username"], usuario["senha"])
+
+# Passo 2 (etapa 6.2): os dados vêm escritos direto no cenário
+def digitar_usuario_e_senha(login_page: LoginPage, usuario: str, senha: str):
+    login_page.fazer_login(usuario, senha)
+```
+
+| | Passo 1 | Passo 2 |
+|---|---|---|
+| De onde vêm usuário e senha? | do **YAML**, pela chave | **escritos** no cenário |
+| O que ele chama no final? | `login_page.fazer_login(...)` | `login_page.fazer_login(...)` |
+
+A diferença é só **de onde vêm os dados**. Na tela acontece a mesma coisa (preencher, preencher, clicar),
+então existe **uma** ação e **dois** passos que a usam. Passo e ação **não são um para um**.
+
+### Ideia 2: como decidir olhando um cenário que ainda não tem código
+
+Exemplo: `Quando adiciono ao carrinho os produtos BACKPACK, BIKE_LIGHT`
+
+1. **A frase muda a tela ou só confere?** Muda (clica em "Add to cart"), então precisa de uma **ação**.
+   Se só conferisse (`Então`), bastaria o locator no `expect`.
+2. **Em qual tela acontece?** Na lista de produtos, então a ação vai no **`ProdutosPage`**
+   (por exemplo, `adicionar_ao_carrinho(nome_do_produto)`).
+3. **O que fica no passo e o que fica na ação?** Pergunte: **isso é sobre dados ou sobre a tela?**
+   - **Passo** (dados): recebe `"BACKPACK, BIKE_LIGHT"`, separa os dois, busca o nome de cada um no YAML
+     e chama a ação **uma vez para cada produto**.
+   - **Ação** (tela): recebe **um** nome e clica no "Add to cart" dele.
+
+### Onde fica o passo: `test_*.py` ou `conftest.py`?
+
+- Usado por **um** `.feature` só: no `tests/step_defs/test_<assunto>.py` desse `.feature`.
+- Usado por **mais de um** `.feature`: no `tests/conftest.py`.
+
+Exemplo: a frase `clico em "..."` aparece 16 vezes em 5 `.feature` (`Continue`, `Cancel`, `Finish`, `Back Home`...).
+Ela vira **um passo só** no `conftest.py`, com o nome do botão como parâmetro:
+`@when(parsers.parse('clico em "{botao}"'))` (etapa 9).
+
+| O que ler | Onde |
+|---|---|
+| ⭐ Page Object Model no Playwright Python **[EN]** | https://playwright.dev/python/docs/pom |
+| O conceito de Page Object (Martin Fowler) **[EN]** | https://martinfowler.com/bliki/PageObject.html |
+| Como escrever um bom Gherkin **[EN]** | https://cucumber.io/docs/bdd/better-gherkin/ |
+
+---
+
+## 17. VS Code: ensinar os parâmetros dos passos (customParameters)
+
+A extensão Cucumber compara cada linha do `.feature` com o texto dos decorators (`@given`, `@when`, `@then`).
+Ela **não sabe** o que é `{chave}` ou `{mensagem}`: para ela, isso seria um texto literal e nada casaria
+(sublinhado amarelo). O `customParameters`, no `.vscode/settings.json`, diz **o que cada `{nome}` aceita**,
+escrito como expressão regular.
+
+**Regra do projeto:** todo parâmetro novo em `parsers.parse` (ou `parsers.re`) ganha uma entrada aqui.
+
+```json
+    "cucumberautocomplete.customParameters": [
+        {
+            "parameter": "{chave}",
+            "value": "(?:[A-Z_]+|<\\w+>)"
+        },
+        {
+            "parameter": "{mensagem}",
+            "value": "[^\"]*"
+        }
+    ],
+```
+
+### Por que o `{chave}` é mais detalhado que o `{mensagem}`
+
+O que decide é **o que está em volta** do parâmetro na frase.
+
+- **`{mensagem}` fica entre aspas:** `devo ver a mensagem de erro "{mensagem}"`. As aspas já marcam onde ele começa
+  e onde termina, então basta dizer "qualquer coisa que não seja aspa": `[^"]*`.
+  Isso cobre o texto escrito (`"Epic sadface: ..."`) **e** o `"<mensagem>"` do Esquema, porque nenhum dos dois tem aspas dentro.
+- **`{chave}` fica solto, sem aspas:** `faço login com o usuário {chave}`. Não há nada marcando o limite,
+  então descrevemos **o formato** de uma chave válida:
+  - `[A-Z_]+` = letras maiúsculas e `_` (`STANDARD`, `PERFORMANCE_GLITCH`): o jeito que as chaves estão no YAML;
+  - `<\w+>` = uma palavra entre `<` e `>`: o `<usuario>` do Esquema. A extensão lê o `.feature` **como está escrito**,
+    antes de o pytest-bdd trocar o `<usuario>` pelo valor da tabela, por isso ele também precisa ser aceito;
+  - `(?: ... | ... )` = "um **ou** outro", sem criar grupo de captura (com grupo de captura a extensão se perde).
+
+**Vantagem do formato rígido:** se alguém escrever `faço login com o usuário standard` (minúsculo), o VS Code
+já marca de amarelo, antes de rodar. É um aviso adiantado de que a chave não existe no YAML.
+
+**Atenção:** isso é **só o VS Code**. Quem roda o teste é o pytest-bdd, que usa o `{chave}` do `parsers.parse`
+(esse aceita qualquer texto). O `customParameters` não muda o resultado dos testes, só o aviso no editor.
+
+### Os símbolos que aparecem nesses valores
+
+| Símbolo | Significado | Exemplo |
+|---|---|---|
+| `[ ]` | **um** caractere entre os listados | `[A-Z_]` = uma letra maiúscula ou `_` |
+| `[^ ]` | **um** caractere que **não** está na lista | `[^"]` = qualquer caractere menos aspas |
+| `+` | **uma ou mais** vezes | `[A-Z_]+` = `STANDARD` |
+| `*` | **zero ou mais** vezes (aceita vazio) | `[^"]*` = qualquer texto sem aspas, até vazio |
+| `\w` | letra, número ou `_` | `<\w+>` = `<usuario>` |
+| `\|` | **ou** | `A\|B` |
+| `(?: )` | agrupa sem capturar | `(?:A\|B)` |
+| `\\` e `\"` | dentro do JSON, a barra e as aspas precisam ser **escapadas** (o JSON guarda `\\w` e o VS Code lê `\w`) | `"<\\w+>"` |
+
+Depois de mudar o `settings.json`, se o amarelo não sumir: `Ctrl+Shift+P` → *Reload Window*.
+
+| O que ler | Onde |
+|---|---|
+| Extensão Cucumber (Gherkin) Full Support, opções **[EN]** | https://marketplace.visualstudio.com/items?itemName=alexkrechik.cucumberautocomplete |
+| Expressões regulares no Python **[PT]** | https://docs.python.org/pt-br/3/howto/regex.html |
+
+---
+
+## 18. Asserções: as conferências do Playwright (expect)
+
+As conferências ficam **sempre no passo** (`Então`), nunca no Page Object. O `expect` **espera** até a condição
+ficar verdadeira (por padrão, até **5 segundos**) e só depois falha. É isso que deixa o teste estável sem `sleep`.
+
+| Conferência | O que confere | Onde usamos |
+|---|---|---|
+| `expect(page).to_have_url(re.compile(r"/inventory\.html$"))` | o endereço da página (aqui, terminando em `/inventory.html`) | `devo ver a lista de produtos` |
+| `expect(locator).to_have_text("Products")` | o **texto** do elemento | `devo ver a lista de produtos`, `devo ver a mensagem de erro` |
+| `expect(locator).to_be_visible()` | o elemento **está aparecendo** na tela | `devo continuar na página de login` (o botão de Login continua visível) |
+
+Para conferir o contrário, troque o `to_` por `not_to_`: `expect(locator).not_to_be_visible()`.
+
+| O que ler | Onde |
+|---|---|
+| ⭐ Asserções do Playwright (lista completa) **[EN]** | https://playwright.dev/python/docs/test-assertions |
