@@ -117,3 +117,18 @@ def ver_detalhes_do_produto(detalhes_page: DetalhesPage, chave: str):
     expect(detalhes_page.preco).to_have_text(f"${produto['preco']}")
     expect(detalhes_page.imagem).to_be_visible()
     expect(detalhes_page.imagem).to_have_attribute("alt", produto["nome"])
+
+
+@when("adiciono o produto ao carrinho pela página de detalhes")
+def adicionar_pela_pagina_de_detalhes(detalhes_page: DetalhesPage):
+    detalhes_page.adicionar_ao_carrinho()
+
+
+@when("removo o produto do carrinho pela página de detalhes")
+def remover_pela_pagina_de_detalhes(detalhes_page: DetalhesPage):
+    detalhes_page.remover_do_carrinho()
+
+
+@then(parsers.parse('o botão da página de detalhes deve ser "{texto}"'))
+def ver_botao_da_pagina_de_detalhes(detalhes_page: DetalhesPage, texto: str):
+    expect(detalhes_page.botao_adicionar_ou_remover).to_have_text(texto)

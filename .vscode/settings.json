@@ -35,6 +35,10 @@
         {
             "parameter": "{chaves}",
             "value": "[A-Z_, ]+"
+        },
+        {
+            "parameter": "{quantidade:d}",
+            "value": "\\d+"
         }
     ],
     "cucumberautocomplete.formatConfOverride": {

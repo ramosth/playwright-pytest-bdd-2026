@@ -17,11 +17,12 @@ import allure
 import pytest
 import pytest_html
 from playwright.sync_api import Page, expect
-from pytest_bdd import given, parsers
+from pytest_bdd import given, parsers, then
 
+from pages.cabecalho import Cabecalho
+from pages.detalhes_page import DetalhesPage
 from pages.login_page import LoginPage
 from pages.produtos_page import ProdutosPage
-from pages.detalhes_page import DetalhesPage
 from utils.dados import USUARIOS
 
 # ---------- Fixtures: as páginas, prontas para usar nos passos ----------
@@ -43,6 +44,11 @@ def detalhes_page(page: Page) -> DetalhesPage:
 
 
 @pytest.fixture
+def cabecalho(page: Page) -> Cabecalho:
+    return Cabecalho(page)
+
+
+@pytest.fixture
 def contexto():
     """Caderno de anotações do cenário: um passo guarda, outro passo lê."""
     return {}
@@ -59,6 +65,16 @@ def estar_logado(login_page: LoginPage, produtos_page: ProdutosPage, chave: str)
     # Espera até 10 s (o padrão é 5 s): o performance_glitch_user às vezes demora mais que 5 s
     # para entrar, e 10 s é o limite aceito para o login (US01-CA10).
     expect(produtos_page.titulo).to_have_text("Products", timeout=10_000)
+
+
+@then(parsers.parse("o contador do carrinho deve ser {quantidade:d}"))
+def ver_contador_do_carrinho(cabecalho: Cabecalho, quantidade: int):
+    expect(cabecalho.contador_do_carrinho).to_have_text(str(quantidade))
+
+
+@then("o contador do carrinho não deve aparecer")
+def nao_ver_contador_do_carrinho(cabecalho: Cabecalho):
+    expect(cabecalho.contador_do_carrinho).not_to_be_visible()
 
 
 # ---------- Evidências: print do estado final de todo cenário ----------

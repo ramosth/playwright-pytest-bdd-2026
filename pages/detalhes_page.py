@@ -14,3 +14,13 @@ class DetalhesPage:
         self.descricao = page.locator('[data-test="inventory-item-desc"]')
         self.preco = page.locator('[data-test="inventory-item-price"]')
         self.imagem = page.locator('[data-test$="-img"]')
+        self.botao_adicionar = page.locator('[data-test="add-to-cart"]')
+        self.botao_remover = page.locator('[data-test="remove"]')
+        # O botão troca de data-test depois do clique: é um OU o outro
+        self.botao_adicionar_ou_remover = self.botao_adicionar.or_(self.botao_remover)
+
+    def adicionar_ao_carrinho(self):
+        self.botao_adicionar.click()
+
+    def remover_do_carrinho(self):
+        self.botao_remover.click()

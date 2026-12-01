@@ -779,6 +779,7 @@ preco = cartao.locator('[data-test="inventory-item-price"]')
 | `locator1.locator(...)` | procura **dentro** de outro locator | preço dentro do cartão |
 | `.first` / `.last` | o primeiro / o último | `page.locator(".inventory_item").first` |
 | `.nth(2)` | o terceiro (a contagem começa em 0) | `page.locator(".inventory_item").nth(2)` |
+| `locator1.or_(locator2)` | elemento que atende **um ou o outro** (útil quando o mesmo elemento troca de atributo) | `botao_adicionar.or_(botao_remover)`: o botão "Add to cart"/"Remove" em qualquer estado |
 | `locator1.and_(locator2)` | elemento que atende **os dois** locators ao mesmo tempo | `page.get_by_role("button").and_(page.locator(".btn_action"))` |
 
 Prefira `filter` a `.nth()`: se a ordem dos itens mudar, o `.nth()` pega o elemento errado sem avisar.
@@ -1201,6 +1202,20 @@ Exemplo: a frase `clico em "..."` aparece 16 vezes em 5 `.feature` (`Continue`, 
 Ela vira **um passo só** no `conftest.py`, com o nome do botão como parâmetro:
 `@when(parsers.parse('clico em "{botao}"'))` (etapa 9).
 
+### Um pedaço que aparece em todas as páginas: *component object* (etapa 7.6)
+
+O cabeçalho (com o contador do carrinho) aparece no topo de **todas** as páginas depois do login. Ele não é uma página,
+é um **pedaço** que se repete. Ganha uma classe própria, com o mesmo padrão de Page Object: `pages/cabecalho.py`,
+classe `Cabecalho`, fixture `cabecalho` no `conftest.py`. No mercado, isso se chama *component object*.
+E, como os passos do contador aparecem em `.feature` de várias pastas (produtos, carrinho, checkout), eles ficam no `conftest.py`.
+
+### Nomes que dizem o que a coisa é
+
+Um nome que confunde é um nome ruim, mesmo com o código certo. Exemplo do projeto (etapa 7.6): o botão "Add to cart"/"Remove"
+da página de detalhes se chamava `botao_do_carrinho`, que parecia o **ícone do carrinho** do topo.
+Virou `botao_adicionar_ou_remover`. Para renomear em todos os lugares de uma vez, no VS Code: clique no nome, **F2**,
+digite o nome novo, Enter.
+
 ### Dentro do Page Object: no `__init__` ou num método? (etapa 7.1)
 
 ```python
@@ -1269,6 +1284,10 @@ escrito como expressão regular.
         }
     ],
 ```
+
+Os outros parâmetros do projeto (`{texto}`, `{opcao}`, `{chaves}`, `{quantidade:d}`) seguem a mesma ideia:
+entre aspas na frase → `[^\"]*`; chaves do YAML separadas por vírgula → `[A-Z_, ]+`; número → `\\d+` (dígitos).
+O texto do `"parameter"` é **igual** ao do decorator, inclusive com o `:d`.
 
 ### Os dois ajustes para o `parsers.re` (etapa 6.2)
 
@@ -1391,6 +1410,22 @@ Os dois servem para **recortar pedaços da frase** do cenário e entregar à fun
 | Quem decide o que aceitar | o próprio parse (**pelo menos 1 caractere**) | **você**, escrevendo a regra |
 | Aceita texto vazio? | **não** | sim, se a regra tiver `*` |
 | Quando usar | **quase sempre** (é mais fácil de ler) | quando o parse não dá conta (por exemplo, campo vazio) |
+
+### Só números: `{nome:d}` (etapa 7.6)
+
+```python
+@then(parsers.parse("o contador do carrinho deve ser {quantidade:d}"))
+def ver_contador_do_carrinho(cabecalho: Cabecalho, quantidade: int):
+    expect(cabecalho.contador_do_carrinho).to_have_text(str(quantidade))
+```
+
+O `:d` faz **duas** coisas:
+
+1. **Filtra:** só casa se ali tiver **dígitos**. Sem ele, o `{quantidade}` também casaria com a frase
+   "o contador do carrinho deve ser **igual à quantidade de produtos do catálogo**" (o `{}` do parse aceita qualquer texto),
+   e o pytest-bdd poderia usar o passo errado.
+2. **Converte:** entrega o valor já como **número inteiro** (`int`). Por isso, para o `to_have_text`, que compara texto,
+   o passo converte de volta com `str(quantidade)`.
 
 ### O passo do projeto (etapa 6.2)
 
