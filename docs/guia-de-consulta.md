@@ -1198,9 +1198,11 @@ Exemplo: `Quando adiciono ao carrinho os produtos BACKPACK, BIKE_LIGHT`
 - Usado por **um** `.feature` só: no `tests/step_defs/test_<assunto>.py` desse `.feature`.
 - Usado por **mais de um** `.feature`: no `tests/conftest.py`.
 
-Exemplo: a frase `clico em "..."` aparece 16 vezes em 5 `.feature` (`Continue`, `Cancel`, `Finish`, `Back Home`...).
-Ela vira **um passo só** no `conftest.py`, com o nome do botão como parâmetro:
-`@when(parsers.parse('clico em "{botao}"'))` (etapa 9).
+Exemplos do projeto que **mudaram de casa** quando outro arquivo passou a precisar deles:
+a fixture `contexto` (etapa 7.3) e o passo `devo ver a lista de produtos` (etapa 7.6), os dois do `test_login.py` para o `conftest.py`.
+Sem a mudança, o outro arquivo dá `StepDefinitionNotFoundError` (ou `fixture not found`), mesmo com o passo existindo:
+um `test_*.py` **não enxerga** os passos de outro `test_*.py`.
+Depois de mudar, apague os imports que ficaram sem uso no arquivo de origem.
 
 ### Um pedaço que aparece em todas as páginas: *component object* (etapa 7.6)
 
@@ -1215,6 +1217,23 @@ Um nome que confunde é um nome ruim, mesmo com o código certo. Exemplo do proj
 da página de detalhes se chamava `botao_do_carrinho`, que parecia o **ícone do carrinho** do topo.
 Virou `botao_adicionar_ou_remover`. Para renomear em todos os lugares de uma vez, no VS Code: clique no nome, **F2**,
 digite o nome novo, Enter.
+
+### Um passo genérico: `clico em "..."` (etapa 7.6)
+
+```python
+@when(parsers.parse('clico em "{botao}"'))
+def clicar_no_botao(page: Page, botao: str):
+    page.get_by_role("button", name=botao, exact=True).click()
+```
+
+- **Um passo para muitos botões:** a frase aparece 16 vezes em 5 `.feature` (`Back to products`, `Continue`, `Cancel`...).
+  Fica no `conftest.py` e recebe o texto do botão como parâmetro.
+- **`get_by_role("button", name=...)`:** "o **botão** cujo **nome** é este" (regra 2 do projeto). Para um botão, o nome é o texto dele.
+- **`exact=True`:** sem ele, o `name=` procura **um pedaço** do nome, sem diferenciar maiúscula de minúscula.
+  `name="Continue"` acharia também "**Continue** Shopping": com os dois na tela, daria *strict mode*;
+  com só o "Continue Shopping" na tela, clicaria no botão **errado sem avisar**, o que é pior.
+- **Exceção consciente à regra "locator mora no Page Object":** o passo serve para **qualquer** página e o locator
+  é montado com o **texto que vem do cenário**. Não existe um locator fixo para guardar numa classe, por isso ele usa o `page` direto.
 
 ### Dentro do Page Object: no `__init__` ou num método? (etapa 7.1)
 

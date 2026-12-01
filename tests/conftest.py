@@ -10,6 +10,7 @@ Tudo o que estiver aqui pode ser usado em qualquer arquivo dentro de tests/, sem
 """
 
 import base64
+import re
 from datetime import datetime
 from pathlib import Path
 
@@ -17,7 +18,7 @@ import allure
 import pytest
 import pytest_html
 from playwright.sync_api import Page, expect
-from pytest_bdd import given, parsers, then
+from pytest_bdd import given, parsers, then, when
 
 from pages.cabecalho import Cabecalho
 from pages.detalhes_page import DetalhesPage
@@ -75,6 +76,19 @@ def ver_contador_do_carrinho(cabecalho: Cabecalho, quantidade: int):
 @then("o contador do carrinho não deve aparecer")
 def nao_ver_contador_do_carrinho(cabecalho: Cabecalho):
     expect(cabecalho.contador_do_carrinho).not_to_be_visible()
+
+
+@then("devo ver a lista de produtos")
+def ver_lista_de_produtos(page: Page, produtos_page: ProdutosPage):
+    expect(page).to_have_url(re.compile(r"/inventory\.html$"))
+    # Espera até 10 s (o padrão é 5 s): o performance_glitch_user às vezes demora mais que 5 s
+    # para entrar, e 10 s é o limite aceito para o login (US01-CA10).
+    expect(produtos_page.titulo).to_have_text("Products", timeout=10_000)
+
+
+@when(parsers.parse('clico em "{botao}"'))
+def clicar_no_botao(page: Page, botao: str):
+    page.get_by_role("button", name=botao, exact=True).click()
 
 
 # ---------- Evidências: print do estado final de todo cenário ----------

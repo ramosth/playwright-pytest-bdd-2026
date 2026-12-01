@@ -5,14 +5,12 @@ Atualizar quando: o login.feature ganhar um passo novo. Se um passo daqui passar
   ele muda para o conftest.py.
 """
 
-import re
 import time
 
-from playwright.sync_api import Page, expect
+from playwright.sync_api import expect
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from pages.login_page import LoginPage
-from pages.produtos_page import ProdutosPage
 from utils.dados import USUARIOS
 
 # Liga este arquivo aos cenários do .feature (caminho a partir do bdd_features_base_dir do pytest.ini)
@@ -29,14 +27,6 @@ def fazer_login(login_page: LoginPage, contexto: dict, chave: str):
     usuario = USUARIOS[chave]
     contexto["inicio_do_login"] = time.perf_counter()
     login_page.fazer_login(usuario["username"], usuario["senha"])
-
-
-@then("devo ver a lista de produtos")
-def ver_lista_de_produtos(page: Page, produtos_page: ProdutosPage):
-    expect(page).to_have_url(re.compile(r"/inventory\.html$"))
-    # Espera até 10 s (o padrão é 5 s): o performance_glitch_user às vezes demora mais que 5 s
-    # para entrar, e 10 s é o limite aceito para o login (US01-CA10).
-    expect(produtos_page.titulo).to_have_text("Products", timeout=10_000)
 
 
 @then(parsers.parse('devo ver a mensagem de erro "{mensagem}"'))

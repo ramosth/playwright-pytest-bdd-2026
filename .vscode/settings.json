@@ -39,6 +39,10 @@
         {
             "parameter": "{quantidade:d}",
             "value": "\\d+"
+        },
+        {
+            "parameter": "{botao}",
+            "value": "[^\"]*"
         }
     ],
     "cucumberautocomplete.formatConfOverride": {
