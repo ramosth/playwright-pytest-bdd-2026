@@ -21,6 +21,7 @@ from pytest_bdd import given, parsers
 
 from pages.login_page import LoginPage
 from pages.produtos_page import ProdutosPage
+from pages.detalhes_page import DetalhesPage
 from utils.dados import USUARIOS
 
 # ---------- Fixtures: as páginas, prontas para usar nos passos ----------
@@ -34,6 +35,11 @@ def login_page(page: Page) -> LoginPage:
 @pytest.fixture
 def produtos_page(page: Page) -> ProdutosPage:
     return ProdutosPage(page)
+
+
+@pytest.fixture
+def detalhes_page(page: Page) -> DetalhesPage:
+    return DetalhesPage(page)
 
 
 @pytest.fixture

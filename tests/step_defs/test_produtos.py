@@ -5,13 +5,20 @@ Atualizar quando: um .feature de produtos ganhar um passo novo. Se um passo daqu
   em outra pasta de .feature, ele muda para o conftest.py.
 """
 
+import re
+
 from playwright.sync_api import Page, expect
 from pytest_bdd import parsers, scenarios, then, when
 
+from pages.detalhes_page import DetalhesPage
 from pages.produtos_page import ProdutosPage
 from utils.dados import PRODUTOS
 
-scenarios("produtos/lista.feature", "produtos/ordenacao.feature")
+scenarios(
+    "produtos/lista.feature",
+    "produtos/ordenacao.feature",
+    "produtos/detalhes.feature",
+)
 
 
 def preco_em_numero(texto: str) -> float:
@@ -89,3 +96,24 @@ def ver_ordenado_por_preco_decrescente(produtos_page: ProdutosPage, contexto: di
         contexto["precos_antes"], key=preco_em_numero, reverse=True
     )
     expect(produtos_page.precos).to_have_text(precos_esperados)
+
+
+@when(parsers.parse("abro os detalhes do produto {chave}"))
+def abrir_detalhes_do_produto(produtos_page: ProdutosPage, chave: str):
+    produtos_page.abrir_detalhes(PRODUTOS[chave]["nome"])
+
+
+@then(parsers.parse("devo estar na página de detalhes do produto {chave}"))
+def ver_pagina_de_detalhes(page: Page, chave: str):
+    id_do_produto = PRODUTOS[chave]["id"]
+    expect(page).to_have_url(re.compile(rf"/inventory-item\.html\?id={id_do_produto}$"))
+
+
+@then(parsers.parse("a página de detalhes deve mostrar o nome, a descrição, o preço e a imagem do produto {chave}"))  # fmt: skip
+def ver_detalhes_do_produto(detalhes_page: DetalhesPage, chave: str):
+    produto = PRODUTOS[chave]
+    expect(detalhes_page.nome).to_have_text(produto["nome"])
+    expect(detalhes_page.descricao).to_have_text(produto["descricao"])
+    expect(detalhes_page.preco).to_have_text(f"${produto['preco']}")
+    expect(detalhes_page.imagem).to_be_visible()
+    expect(detalhes_page.imagem).to_have_attribute("alt", produto["nome"])

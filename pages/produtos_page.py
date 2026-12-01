@@ -35,3 +35,6 @@ class ProdutosPage:
 
     def ordenar_por(self, opcao: str):
         self.ordenacao.select_option(label=opcao)
+
+    def abrir_detalhes(self, nome: str):
+        self.nomes.filter(has_text=nome).click()

@@ -783,6 +783,11 @@ preco = cartao.locator('[data-test="inventory-item-price"]')
 
 Prefira `filter` a `.nth()`: se a ordem dos itens mudar, o `.nth()` pega o elemento errado sem avisar.
 
+**Quando o `data-test` muda de um elemento para outro** (etapa 7.6): a imagem da página de detalhes tem
+`data-test="item-sauce-labs-backpack-img"`, `data-test="item-sauce-labs-bike-light-img"`... O pedaço que **não** muda
+é o fim, então o projeto usa o CSS "termina com": `page.locator('[data-test$="-img"]')`.
+Se um dia ele achar mais de um elemento, o *strict mode* (abaixo) avisa na hora.
+
 ### *Strict mode*: um locator que acha mais de um elemento (etapa 7.1)
 
 Quando você manda **agir** (clicar, preencher) ou **conferir um elemento** (`to_have_text`, `to_be_visible`...)
@@ -1330,6 +1335,8 @@ ficar verdadeira (por padrão, até **5 segundos**) e só depois falha. É isso 
 | `expect(page).to_have_url(re.compile(r"/inventory\.html$"))` | o endereço da página (aqui, terminando em `/inventory.html`) | `devo ver a lista de produtos` |
 | `expect(locator).to_have_text("Products")` | o **texto** do elemento | `devo ver a lista de produtos`, `devo ver a mensagem de erro` |
 | `expect(locator).to_be_visible()` | o elemento **está aparecendo** na tela | `devo continuar na página de login` (o botão de Login continua visível) |
+| `expect(locator).to_have_attribute("alt", "Sauce Labs Backpack")` | o **valor de um atributo** do elemento (aqui, o texto alternativo da imagem) | `a página de detalhes deve mostrar ... a imagem` |
+| `expect(page).to_have_url(re.compile(rf"/inventory-item\.html\?id={id_do_produto}$"))` | a URL com um **valor que muda** (o `id` do produto), montada com `rf` (seção 19) | `devo estar na página de detalhes do produto ...` |
 | `expect(locator).to_have_count(6)` | **quantos** elementos o locator achou | `a lista deve mostrar todos os produtos...` (com `len(PRODUTOS)`) |
 | `expect(locator).to_have_text(["A", "B", ...])` | com uma **lista**: a **quantidade**, a **ordem** e o **texto** de cada elemento, tudo de uma vez | `os produtos devem estar na ordem ...` |
 
@@ -1398,6 +1405,10 @@ Lendo cada parte nova:
 - **`r'...'`** (*raw string*, texto cru): o Python deixa o texto exatamente como está escrito, sem tratar a barra `\`
   como especial. Expressão regular usa muita barra, então a regra é **sempre** usar `r` com ela
   (como no `re.compile(r"/inventory\.html$")`).
+- **`rf'...'`** (etapa 7.6): os dois prefixos **juntos**. O `r` deixa as barras como estão (o `\.` chega inteiro
+  à expressão regular, que entende "um ponto de verdade"); o `f` troca o `{variavel}` pelo valor.
+  Exemplo: `rf"/inventory-item\.html\?id={id_do_produto}$"` vira `/inventory-item\.html\?id=4$` para a mochila.
+  Quem **interpreta** a expressão regular é o `re.compile`; o `r` só garante que ela chegue sem as barras alteradas.
 - **`[^"]*`**: qualquer texto sem aspas, **inclusive vazio** (o `*` é "zero ou mais"; com `+`, "um ou mais", o vazio seria recusado).
 - **`( ... )`**: guarda o pedaço que casou.
 - **`?P<usuario>`**: dá um **nome** ao pedaço guardado. O nome tem que ser **igual** ao do parâmetro da função:
